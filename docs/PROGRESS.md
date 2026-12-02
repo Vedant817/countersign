@@ -1,5 +1,16 @@
 # PROGRESS — Countersign work packages
 
+## 2 December 2026 (IST): sandbox vault recovery — blocked
+
+On `prod/real-users` only, runner commit `8426140` adds competing PayPal login states, role/text
+fallbacks, visible challenge stops, URL logging and callback-origin preflight. Two headed runs used;
+the second reached consent but returned to `localhost:3100/buyer-login` after starting on
+`127.0.0.1:3100`. DB proof: zero buyer wallets / zero active non-placeholder wallets. No order created.
+No captcha/OTP/2FA observed. Further run authorization is in the top HUMAN_TODO item. Local typecheck,
+lint, secret scan and production build passed; format fails on protected untracked `check-ids.mjs`;
+tests: 3 files failed, 169 passed (4 tests failed, 3387 passed, 18 existing skips). No acceptance claim
+or main merge. See `docs/FINAL_REPORT.md` for actual output and evidence.
+
 Status legend: `todo` · `wip` · `review` · `done` · `blocked` · `dropped`
 
 "Finishing commit" is the commit hash that closed the package.

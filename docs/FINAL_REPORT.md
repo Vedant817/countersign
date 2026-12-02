@@ -1,4 +1,102 @@
-# Main integration and app verification report
+# Sandbox vault recovery report — 2 December 2026 (IST)
+
+Branch: `prod/real-users`, starting head `d9fd5b9`. Runner fix: `8426140`.
+**Outcome: blocked after the two permitted headed attempts. No saved wallet and no order.**
+`main` remains frozen at `eb05a31`; no merge or push to `main` was performed.
+
+## Screenshot and actual browser results
+
+The supplied `failure-paypal_login_submit.png` shows the email-entry form, a filled sandbox email,
+and **Next**. It shows no password field, Log In button, captcha or OTP prompt.
+
+1. Attempt 1 exited **1**, `paypal_login_password`, on `https://www.sandbox.paypal.com/pay`.
+   The runner initially mistook a pre-rendered password field for the current form; its screenshot
+   still showed email entry. The visibility check was corrected before attempt 2.
+2. Attempt 2 exited **1**, `paypal_consent`. Email entry and password login succeeded; the browser
+   reached `https://www.sandbox.paypal.com/pay/billing`, displayed **“Set up once. Pay faster next
+   time.”**, and clicked consent. It then reached `http://localhost:3100/buyer-login`, although buyer
+   sign-in began at `http://127.0.0.1:3100`. No captcha, OTP or 2FA prompt appeared in either run.
+
+Attempt 2's final output:
+
+```text
+FAILED STEP: paypal_consent
+URL: http://localhost:3100/buyer-login
+ERROR: PayPal did not return to the app after the approval click. Nothing was saved.
+SCREENSHOT: C:\Users\vedan\AppData\Local\Temp\countersign-vault-save\2026-12-02T08-05-25-641Z\failure-paypal_consent.png
+```
+
+An independent anonymous callback navigation reproduced the host change. A further HTTP-only probe
+using Playwright's request client, with no browser launch or PayPal request, returned:
+
+```text
+callback_status=303
+callback_redirect=http://localhost:3100/buyer-login
+callback_origin_matches=false
+```
+
+Probe exit: **1**. The app constructs callback redirects from `request.url`; the running server's
+origin is `localhost`. Host-bound cookies from `127.0.0.1` are unavailable on that host. The runner
+now refuses this mismatch before login. A future IPv4 run needs Next started with
+`--hostname 127.0.0.1 -p 3100` and the matching `BASE_URL`. The existing server was left running.
+No third headed attempt was made. Authorization for another attempt is recorded at the top of
+`HUMAN_TODO.md`; the current credentials did reach consent, so this run does not support blaming them.
+
+## DB and PayPal order evidence
+
+A direct DB read with `.env.local` loaded, performed after attempt 2 and before the test suite,
+printed only counts and exited **0**:
+
+```json
+{
+  "buyer_wallet_rows": 0,
+  "active_placeholder_wallet_rows": 0,
+  "active_non_placeholder_wallet_rows": 0
+}
+```
+
+No order was attempted because the required real saved wallet does not exist. **PayPal order id:
+none; status: not created.** Neither consent nor a successful login is evidence of a saved vault token.
+
+## Implementation and checks
+
+The runner now observes competing email/password/login/approval/callback/challenge states after
+Next, supports Log In / Continue / Pay role/text fallbacks, and excludes transparent/off-screen fields.
+It checks for visible human verification throughout login and consent, logs origin/path at each step
+and navigation, preserves timestamped screenshots, and never logs query parameters or wallet token
+bytes. Success still requires `saved=1` and a fresh ACTIVE non-placeholder row. README usage updated.
+
+All six requested local commands ran. The shell loaded `DATABASE_URL` from `.env.local` without
+printing its value; build explicitly used `NODE_ENV=production`. Node **v22.23.3**, pnpm **12.8.1**
+were used (the repository declares Node >=24). These are local results, not CI acceptance.
+
+| Command                          | Exit | Actual final output / summary                                                                                                                            |
+| -------------------------------- | ---: | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`                 |    0 | `apps/worker typecheck: Done`; `apps/web typecheck: Done`                                                                                                |
+| `pnpm lint`                      |    0 | `18 problems (0 errors, 18 warnings)`; `money-discipline: clean (224 files across 15 roots)`                                                             |
+| `pnpm format:check`              |    1 | `[warn] scripts/check-ids.mjs`; `[warn] Code style issues found in the above file. Run Prettier with --write to fix.`                                    |
+| `pnpm test`                      |    1 | `Test Files 3 failed \| 169 passed (172)`; `Tests 4 failed \| 3387 passed \| 18 skipped (3409)`; `[ELIFECYCLE] Test failed. See above for more details.` |
+| `pnpm secret-scan`               |    0 | `568 commits scanned.`; `no leaks found` (working-tree scan also found no leaks)                                                                         |
+| `NODE_ENV=production pnpm build` |    0 | `○ (Static) prerendered as static content`; `ƒ (Dynamic) server-rendered on demand`; `apps/web build: Done`                                              |
+
+Full logs and exit-code JSON are under
+`C:/Users/vedan/AppData/Local/Temp/countersign-vault-checks-20261202/`.
+The `.mts` runner is outside the web tsconfig's normal include patterns, so it was also checked
+explicitly with `pnpm exec tsc --project` against a temporary config extending the web tsconfig:
+**exit 0**. Focused ESLint: **exit 0**.
+
+Test failures are DB setup conflicts: `lib/dispute-approval.live.test.ts` (merchant owner foreign key),
+`lib/dispute-queue.test.ts` (agent insert), and four `packages/db/test/seed.test.ts` cases
+(`users_email_key`, PostgreSQL `23505`). No assertions or skips were changed and no user data was
+deleted to force a passing run. Format failure is the explicitly protected untracked scratch file;
+it was left untouched. Acceptance remains red; this branch is not represented as ready to merge.
+
+The protected untracked `docs/demo/inspect/`, `scripts/check-ids.mjs`, and
+`scripts/make-rough-demo.ps1` were left unchanged and excluded from commits.
+
+---
+
+# Historical main integration and app verification report
 
 Date: 24 October 2026 (IST). Integration merges: `ea2124d`, `4809239`, current verified `main`: `0878bd3`.
 
