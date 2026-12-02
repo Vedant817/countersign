@@ -1,0 +1,17 @@
+{
+  "refund": {
+    "id": "98765900T3226093N",
+    "status": "COMPLETED",
+    "captureId": "1RW83813UF1873306",
+    "amount": "0.50",
+    "currency": "USD",
+    "captureStatus": "PARTIALLY_REFUNDED"
+  },
+  "void": {
+    "orderId": "70S578725G915702Y",
+    "authorizationId": "6D441676V57765432",
+    "status": "VOIDED",
+    "amount": "1.00",
+    "currency": "USD"
+  }
+}
