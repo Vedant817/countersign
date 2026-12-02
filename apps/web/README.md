@@ -6,7 +6,7 @@ From the repository root, with the local app running on the same host used by it
 
 ```powershell
 $env:HEADED = '1'
-$env:BASE_URL = 'http://127.0.0.1:3100'
+$env:BASE_URL = 'http://localhost:3100'
 node --env-file=.env.local ./node_modules/tsx/dist/cli.mjs apps/web/scripts/sandbox-vault-save.mts
 ```
 

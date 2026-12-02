@@ -1,7 +1,7 @@
 /**
  * Save a real PayPal sandbox wallet using credentials from the environment.
  * Run from the repository root with node --env-file=.env.local and tsx.
- * BASE_URL defaults to http://127.0.0.1:3100; the browser is visible by default.
+ * BASE_URL defaults to http://localhost:3100; the browser is visible by default.
  * Screenshots are local evidence under the OS temporary directory.
  */
 import { mkdirSync } from 'node:fs'
@@ -13,7 +13,7 @@ import { desc, eq } from 'drizzle-orm'
 
 import { BUYER, closeDb, db, findUserByEmail, paypalWallets } from '@countersign/db'
 
-const baseUrl = (process.env['BASE_URL'] ?? 'http://127.0.0.1:3100').replace(/\/+$/, '')
+const baseUrl = (process.env['BASE_URL'] ?? 'http://localhost:3100').replace(/\/+$/, '')
 const buyerEmail = process.env['BUYER_EMAIL'] ?? BUYER.email
 const buyerPassword = process.env['BUYER_PASSWORD'] ?? ''
 const paypalBuyerEmail = process.env['PAYPAL_BUYER_EMAIL'] ?? ''
