@@ -24,12 +24,12 @@ Run the same thing locally:
 
 ```sh
 cp .env.example .env.local      # then fill in PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET (sandbox)
-COUNTERSIGN_AGENT_DEMO=1 DEMO_MODE=1 \
+COUNTERSIGN_DEFENDER_FIXTURES=1 DEMO_MODE=1 \
   COUNTERSIGN_WEB_PORT=3210 COUNTERSIGN_VI_PORT=8010 \
   pnpm dev:local
 ```
 
-`COUNTERSIGN_AGENT_DEMO=1` (plus a non-production `NODE_ENV`) is what enables the agent demo, the signing
+`COUNTERSIGN_DEFENDER_FIXTURES=1` (plus a non-production `NODE_ENV`) is what enables the agent demo, the signing
 lab and the dispute fixtures: they mint sample identities and spend a demo mandate, so a deployed
 application must not serve them. The web app is then on <http://localhost:3210> and the verifiable-intent
 service on <http://localhost:8010>. Port 8000 is left alone by default because other projects use it.

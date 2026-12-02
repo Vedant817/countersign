@@ -12,7 +12,7 @@
  * Same three deliberate differences as the prepare route:
  *
  * 1. **The signature comes from the request.** The buyer's browser holds the only private half.
- * 2. **There is no demo gate.** `COUNTERSIGN_AGENT_DEMO` is not read here. A signed-in buyer with no demo
+ * 2. **There is no demo gate.** `COUNTERSIGN_DEFENDER_FIXTURES` is not read here. A signed-in buyer with no demo
  *    flag is exactly the caller this route exists for; the gated route is retired in a later commit.
  * 3. **The body cannot name a buyer.** `user_id` in the body is stripped by the schema and never read;
  *    the buyer is `requireBuyer`'s cookie, and nothing else (D-060).

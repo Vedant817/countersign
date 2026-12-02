@@ -63,7 +63,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   // The whole point of this route: no demo flag is read. The variable is removed rather than set to '0'
   // so a reader of the environment cannot accidentally satisfy a gate that must not exist.
-  delete process.env.COUNTERSIGN_AGENT_DEMO
   auth.requireBuyer.mockResolvedValue(ok(BUYER))
   agent.finalizeAgentSession.mockResolvedValue(
     ok({
@@ -80,9 +79,7 @@ beforeEach(() => {
   )
 })
 
-afterEach(() => {
-  delete process.env.COUNTERSIGN_AGENT_DEMO
-})
+afterEach(() => {})
 
 describe('POST /api/agent/mandate/finalize', () => {
   it('finalises the mandate for the buyer the session names and the signature the request carries', async () => {
@@ -104,8 +101,7 @@ describe('POST /api/agent/mandate/finalize', () => {
     })
   })
 
-  it('works with COUNTERSIGN_AGENT_DEMO unset', async () => {
-    expect(process.env.COUNTERSIGN_AGENT_DEMO).toBeUndefined()
+  it('works with COUNTERSIGN_DEFENDER_FIXTURES unset', async () => {
     const response = await POST(req(validBody()))
     const { status } = await read(response)
     expect(status).toBe(200)

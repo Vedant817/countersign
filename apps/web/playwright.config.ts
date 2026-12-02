@@ -100,8 +100,7 @@ export default defineConfig({
         // Buyer paths run with the agent demo flag empty. Defender fixtures have their own flag. `SESSION_SECRET` mints the MCP
         // bearer and `GATE_SIGNING_KEY` signs the decision record; both are generated per run so no
         // private key is ever a checked-in literal.
-        COUNTERSIGN_AGENT_DEMO: '',
-        COUNTERSIGN_DEFENDER_DEMO: '1',
+        COUNTERSIGN_DEFENDER_FIXTURES: '1',
         SESSION_SECRET: randomBytes(32).toString('hex'),
         GATE_SIGNING_KEY: gateSigningKey(),
         GATE_KID: 'local-gate',

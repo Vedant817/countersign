@@ -184,7 +184,6 @@ const DEVICE_JWK: JsonWebKey = {
 const DEVICE_KID = 'dev_not_reached'
 
 const BASE_ENV = {
-  COUNTERSIGN_AGENT_DEMO: '1',
   NODE_ENV: 'test',
   VI_SERVICE_URL: 'https://vi.test',
   VI_SERVICE_TOKEN: 'test-token',

@@ -24,7 +24,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json(
       {
         error:
-          'The demo order path is off here: it needs COUNTERSIGN_AGENT_DEMO=1 and sandbox credentials.',
+          'The demo order path is off here: it needs COUNTERSIGN_DEFENDER_FIXTURES=1 and sandbox credentials.',
       },
       { status: 403 },
     )

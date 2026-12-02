@@ -165,7 +165,7 @@ describe('the run-user rule', () => {
   })
 
   it('refuses an anonymous request with CS_UNAUTHENTICATED (D-060)', () => {
-    // D-057 allowed this branch through on the theory that `COUNTERSIGN_AGENT_DEMO=1` was the lock. It is not:
+    // D-057 allowed this branch through on the theory that `retired agent demo flag=1` was the lock. It is not:
     // the demo gate is a process-wide flag, not a per-request identity, so an anonymous run was a run whose
     // `user_id` came from the request body. The gate is still the second lock; this is the first.
     const refused = guardRunUser(undefined, 'usr_anyone')

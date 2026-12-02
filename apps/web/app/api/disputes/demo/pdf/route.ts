@@ -5,7 +5,7 @@
  * with the page, so the packet a judge downloads is the packet the page hashed. `Content-Type` and
  * `Content-Disposition` make it a file; `Content-Length` comes from the bytes themselves.
  *
- * Guarded by the demo gate (`agentDemoAllowed`) — a deployed application does not serve fixture
+ * Guarded by the demo gate (`disputesUseDemoView`) — a deployed application does not serve fixture
  * evidence packets to strangers.
  */
 import { NextResponse } from 'next/server'
@@ -13,7 +13,7 @@ import { headers } from 'next/headers'
 
 import { HTTP_STATUS_BY_ERROR_CODE, toBody } from '@countersign/core'
 
-import { agentDemoAllowed } from '@/lib/agent-session'
+import { disputesUseDemoView } from '@/lib/dispute-queue'
 import { requireMerchant } from '@/lib/auth'
 import { demoCasePdf, type DefenderCaseId } from '@/lib/defender-demo'
 
@@ -24,11 +24,11 @@ function isCaseId(value: string): value is DefenderCaseId {
 }
 
 export async function GET(request: Request): Promise<NextResponse> {
-  if (!agentDemoAllowed()) {
+  if (!disputesUseDemoView()) {
     return NextResponse.json(
       {
         error:
-          'The Defender demo is off here: it needs COUNTERSIGN_AGENT_DEMO=1 and non-production.',
+          'The Defender demo is off here: it needs COUNTERSIGN_DEFENDER_FIXTURES=1 and non-production.',
       },
       { status: 403 },
     )

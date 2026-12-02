@@ -237,7 +237,7 @@ export async function startSession(
  *
  * A run spends a mandate, and a mandate id in a request body is a handle to a budget — so the run belongs
  * to the signed-in buyer and to nobody else. **There is no anonymous branch any more.** D-057 allowed one
- * because the demo gate (`COUNTERSIGN_AGENT_DEMO=1` plus a non-production `NODE_ENV`) was thought to be the
+ * because the demo gate (`retired agent demo flag=1` plus a non-production `NODE_ENV`) was thought to be the
  * lock on the door; it is not, because the gate is a process-wide flag rather than a per-request identity,
  * and the acceptance script's plain `fetch` was never a reason to leave a hole in the product's rule.
  *

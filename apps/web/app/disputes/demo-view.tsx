@@ -1,6 +1,6 @@
 /**
  * The SIMULATED branch of `/disputes` — the demo cases, unchanged, and only reachable behind
- * `COUNTERSIGN_AGENT_DEMO=1` outside production.
+ * `retired agent demo flag=1` outside production.
  *
  * Extracted from `page.tsx` so the page can branch on the flag without the demo code sitting on the
  * path a merchant takes. The honesty of this branch is the banner at the top and the per-case notes: it

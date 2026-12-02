@@ -20,7 +20,7 @@ import 'server-only'
  *  - The key is generated **per session** and never persisted, so a demo session cannot sign a second
  *    mandate later. There is nothing to steal and nothing to reuse.
  *  - Nothing here is reachable in production: `provisionAgentSession` refuses unless
- *    `COUNTERSIGN_AGENT_DEMO=1` and `NODE_ENV !== 'production'`, the same gate the signing lab uses.
+ *    `retired agent demo flag=1` and `NODE_ENV !== 'production'`, the same gate the signing lab uses.
  *
  * The thumbprint is RFC 7638 — the SHA-256 of the canonical `{crv,kty,x,y}` JSON — computed in
  * `./device-thumbprint`, which this module re-exports: it is the one function here that a caller may

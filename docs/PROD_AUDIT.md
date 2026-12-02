@@ -214,8 +214,8 @@ diagnosis for the operator.
 
 **Still blocked on** HUMAN_TODO 1a (Vault + buyer credentials) for the money half. The code path that needs it is
 `packages/orders/src/create.ts:305` `payment_source: { paypal: { vault_id: draft.wallet.vaultId } }` — complete and
-tested, unreachable because no wallet ever holds a real `vault_id`. `agentDemoAllowed()` still gates the whole
-surface behind `COUNTERSIGN_AGENT_DEMO=1` plus a non-production `NODE_ENV`, so a deployed application does not
+tested, unreachable because no wallet ever holds a real `vault_id`. `retired agent gate()` still gates the whole
+surface behind `retired agent demo flag=1` plus a non-production `NODE_ENV`, so a deployed application does not
 serve mandate provisioning at all; the account in front of it is now real.
 
 ---
@@ -424,7 +424,7 @@ soon|lorem|placeholder|dummy` over all non-test `apps/`, `packages/`, `scripts/`
    ✅ **page half done 2026-11-13** — `/disputes` no longer renders fixtures on the path a merchant takes: it
    reads `disputes` through `listDisputesForReview` and shows the **stored** verdict (`liability`,
    `router_trace.ruleId`) with an explicit "not assessed yet" when the router has not run. The fixtures moved
-   behind `COUNTERSIGN_AGENT_DEMO=1` **and** `NODE_ENV !== 'production'`, so `next start` cannot serve them.
+   behind `retired agent demo flag=1` **and** `NODE_ENV !== 'production'`, so `next start` cannot serve them.
    ✅ **defend step done 2026-11-13** — `wh.disputes` runs `orchestrator.ingestAndDefend` after its sweep
    (`apps/worker/src/defend.ts` + `defender-store.ts`, commit `0bf0c33`), bounded at 10 candidates per tick
    over `findDisputesNeedingAssessment`. It passes **no approval option**, so the filer's §8.15 gate exits

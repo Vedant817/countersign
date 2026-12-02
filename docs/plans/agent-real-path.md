@@ -21,7 +21,7 @@ From "buyer types intent on `/agent`" to "PayPal order created". Line numbers ar
 | 2   | Anonymous → `/buyer-login`, non-buyer → 403 (before the demo flag is read)                                                                            | `apps/web/app/agent/page.tsx:44`, `:46`                                                                      |
 | 3   | **Demo gate (UI).** Off → an explanation page, no button. This is the first thing a real buyer hits                                                   | `apps/web/app/agent/page.tsx:50` → `apps/web/lib/agent-session.ts:117`                                       |
 | 4   | Client posts `{intent, cap_minor}` to `POST /api/agent/session`                                                                                       | `apps/web/app/agent/agent-chat.tsx:137`–`:158` (fetch at `:140`)                                             |
-| 5   | **Demo gate (session route).** `COUNTERSIGN_AGENT_DEMO=1` and `NODE_ENV !== 'production'`, else 403                                                   | `apps/web/app/api/agent/session/route.ts:54`                                                                 |
+| 5   | **Demo gate (session route).** `retired agent demo flag=1` and `NODE_ENV !== 'production'`, else 403                                                  | `apps/web/app/api/agent/session/route.ts:54`                                                                 |
 | 6   | Buyer identity: `requireBuyer()` — the cookie decides whose mandate it is; body has no vote                                                           | `apps/web/app/api/agent/session/route.ts:108` (`apps/web/lib/auth.ts:364`)                                   |
 | 7   | **Demo gate (provisioner).** Third copy of the same check                                                                                             | `apps/web/lib/agent-session.ts:225`                                                                          |
 | 8   | vi config + merchant identity + per-process JWKS mirror                                                                                               | `apps/web/lib/agent-session.ts:233`–`:297`                                                                   |
@@ -202,7 +202,7 @@ Seven commits. Each is green on its own: `pnpm lint && pnpm typecheck && pnpm te
   `{intent, cap_minor, deviceKid, devicePublicJwk}`, `prepareAgentSession` called with
   `buyer.value.id`. Returns `{prepareId, signingInput, readback, readback_summary, cap_display,
 expires_at_epoch_sec, pending}`. **No demo gate** — this route replaces the gated one and must be
-  reachable with no `COUNTERSIGN_AGENT_DEMO`. The `devicePublicJwk` shape is the one the lab route already
+  reachable with no `retired agent demo flag`. The `devicePublicJwk` shape is the one the lab route already
   accepts (`publicJwkSchema`, `app/lab/device-sign/prepare/route.ts:24`) and `agent-session.ts:325`
   already thumbs, so no new key format is introduced. Move `readServiceConfig`, `createViClient` and
   `AGENT_AUDIENCE` out of `app/lab/device-sign/vi.ts` into a new `apps/web/lib/vi-client.ts`; the lab's
@@ -254,12 +254,12 @@ expires_at_epoch_sec, pending}`. **No demo gate** — this route replaces the ga
 
 ### 5. `test(web): the e2e suite provisions a mandate through the browser, with no demo flag`
 
-- **Files:** `apps/web/playwright.config.ts` (drop `COUNTERSIGN_AGENT_DEMO: '1'` from the web block,
+- **Files:** `apps/web/playwright.config.ts` (drop `retired agent demo flag: '1'` from the web block,
   `:102`), `apps/web/tests/e2e/agent-chat.spec.ts`, `apps/web/tests/e2e/buyer-session.ts`,
   `apps/web/tests/e2e/disputes.spec.ts` (header comment at `:8` claims the flag is what enables the
   page), `apps/web/tests/e2e/device-sign.spec.ts` (lab spec — must keep `SIGNING_LAB_ENABLED`, which is
   a different variable and stays).
-- **Change:** the e2e web server runs exactly like production: no `COUNTERSIGN_AGENT_DEMO`. WebAuthn in
+- **Change:** the e2e web server runs exactly like production: no `retired agent demo flag`. WebAuthn in
   headless Chromium is driven by a virtual authenticator (CDP `WebAuthn.addVirtualAuthenticator`), which
   is the only way a real passkey ceremony can run in CI; if that proves unavailable the spec asserts the
   refusal path and the prepare step, and `docs/HUMAN_TODO.md` records the manual browser check.
@@ -269,7 +269,7 @@ expires_at_epoch_sec, pending}`. **No demo gate** — this route replaces the ga
 
 ### 6. `refactor(web): drop the agent demo gate from the real-user paths`
 
-- **Files:** `apps/web/lib/agent-session.ts` (delete `agentDemoAllowed` at `:117`, the checks at `:225`,
+- **Files:** `apps/web/lib/agent-session.ts` (delete `retired agent gate` at `:117`, the checks at `:225`,
   `:587`, `:700`), `apps/web/app/api/agent/session/route.ts:54`, `apps/web/app/api/agent/run/route.ts:73`,
   `apps/web/app/agent/page.tsx:50`, plus the two unit tests that mock the gate
   (`apps/web/app/api/agent/session/route.test.ts:19`/`:49`/`:105`,
@@ -278,8 +278,8 @@ expires_at_epoch_sec, pending}`. **No demo gate** — this route replaces the ga
 - **Change:** `POST /api/agent/session` becomes an alias of the prepare route for one commit (deprecated
   header), then is deleted in commit 7. `agent/page.tsx` renders the chat for any signed-in buyer. The
   Defender demo keeps its own gate — it is a fixture, and `dispute-queue.ts:54` already has its own
-  copy of the rule (`COUNTERSIGN_AGENT_DEMO`) which this commit does **not** touch; moving that flag to
-  its own name is commit 7's last item. Two Defender readers import `agentDemoAllowed` by name rather
+  copy of the rule (`retired agent demo flag`) which this commit does **not** touch; moving that flag to
+  its own name is commit 7's last item. Two Defender readers import `retired agent gate` by name rather
   than reading the environment (`app/api/disputes/demo/pdf/route.ts:16`, `lib/demo-order.ts:44`), so
   deleting the function without them would break the build — both are pointed at the Defender's own copy
   in commit 7, not here.
@@ -295,7 +295,7 @@ expires_at_epoch_sec, pending}`. **No demo gate** — this route replaces the ga
   update `apps/web/app/status/route.ts:151`'s comment; rename the Defender's flag
   (`lib/dispute-queue.ts:54`, `app/disputes/page.tsx`, `app/disputes/demo-view.tsx`,
   `app/api/disputes/demo/pdf/route.ts`, `lib/defender-demo.ts`, `tests/e2e/disputes.spec.ts`,
-  `playwright.config.ts`) from `COUNTERSIGN_AGENT_DEMO` to `COUNTERSIGN_DEFENDER_DEMO`; update
+  `playwright.config.ts`) from `retired agent demo flag` to `COUNTERSIGN_DEFENDER_FIXTURES`; update
   `docs/DECISIONS.md` with **D-063** (the device key is the browser's, and a mandate is never signed by
   a key the server holds), `docs/PROGRESS.md`, `docs/EDGE-CASES.md`, `README` of `apps/web`.
 - **Change:** the last server-held key and the last sandbox-only order affordance are gone. The money
@@ -343,11 +343,11 @@ paths. 7 deletes what only the flag kept alive.
    mandates keep verifying against a key nobody holds. The product answer (revoke-on-re-enrol, device
    list, `markDeviceLost`) is not in this plan; the plan only refuses to sign silently and offers
    enrolment.
-6. **`COUNTERSIGN_AGENT_DEMO` is also the Defender's flag.** `dispute-queue.ts:54` reads the same
+6. **`retired agent demo flag` is also the Defender's flag.** `dispute-queue.ts:54` reads the same
    variable for fixture disputes. Deleting the variable without renaming that reader breaks `/disputes`
    in production. Commit 7 renames it; commits 1–6 must not touch it. Five more readers sit outside the
    step-2 pathspec and need the same treatment in commit 7: `apps/web/app/api/disputes/demo/pdf/route.ts`
-   imports `agentDemoAllowed` directly (`:16`, `:27`), `apps/web/lib/demo-order.ts` imports it (`:44`) and
+   imports `retired agent gate` directly (`:16`, `:27`), `apps/web/lib/demo-order.ts` imports it (`:44`) and
    calls it at `:92`, and `scripts/agent-acceptance.mts` (`:10`, `:188`) plus
    `scripts/agent-refusal.mts` (`:5`) name the variable in their headers. The unit tests that stub it —
    `apps/web/lib/dispute-queue.test.ts:284`–`:296` — are the Defender's and are renamed with the flag.

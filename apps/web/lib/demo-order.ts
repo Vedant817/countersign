@@ -25,7 +25,7 @@ import { resolvePaypalBase } from './paypal-base'
  *
  * ## Guard
  *
- * `agentDemoAllowed()` — `COUNTERSIGN_AGENT_DEMO=1` and non-production — the same gate the demo
+ * `disputesUseDemoView()` — `retired agent demo flag=1` and non-production — the same gate the demo
  * session and the signing lab use. A deployed application must not create sample PayPal orders
  * from its chat page. `PAYPAL_ENV` is additionally checked to be the literal `sandbox`
  * (§10.2, EC-ENV-1), so a future `live` deployment cannot inherit this path by accident.
@@ -41,7 +41,7 @@ import { resolvePaypalBase } from './paypal-base'
 import { systemClock } from '@countersign/core'
 import { PayPalClient, type Order } from '@countersign/paypal'
 
-import { agentDemoAllowed } from './agent-session'
+import { disputesUseDemoView } from './dispute-queue'
 
 /** The fields the order panel and the re-read route show. Deliberately small and display-shaped. */
 export interface DemoOrder {
@@ -89,7 +89,7 @@ function paypalCreds(): { id: string; secret: string; base: string } {
 export function demoOrderPossible(): boolean {
   const creds = paypalCreds()
   return (
-    agentDemoAllowed() &&
+    disputesUseDemoView() &&
     process.env['PAYPAL_ENV'] === 'sandbox' &&
     creds.id !== '' &&
     creds.secret !== ''

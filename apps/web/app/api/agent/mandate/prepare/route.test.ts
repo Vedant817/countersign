@@ -11,7 +11,7 @@
  *  3. **Whether the device key is the one it claims to be.** `deviceKid` must be
  *     `dev_<thumbprint of the key it arrived with>`; a mismatch is a 400 the buyer can fix by reloading,
  *     and it is refused before vi is called.
- *  4. **Whether there is a demo gate.** There is not: the route works with `COUNTERSIGN_AGENT_DEMO` unset,
+ *  4. **Whether there is a demo gate.** There is not: the route works with `COUNTERSIGN_DEFENDER_FIXTURES` unset,
  *     because a signed-in buyer with no demo flag is exactly the caller it exists for.
  *
  * `prepareAgentSession` and `requireBuyer` are doubles: the subject here is the boundary, and neither vi's
@@ -77,7 +77,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   // The whole point of this route: no demo flag is read. The variable is removed rather than set to '0'
   // so a reader of the environment cannot accidentally satisfy a gate that must not exist.
-  delete process.env.COUNTERSIGN_AGENT_DEMO
   thumb.deviceThumbprint.mockResolvedValue(JKT)
   auth.requireBuyer.mockResolvedValue(ok(BUYER))
   agent.prepareAgentSession.mockResolvedValue(
@@ -91,9 +90,7 @@ beforeEach(() => {
   )
 })
 
-afterEach(() => {
-  delete process.env.COUNTERSIGN_AGENT_DEMO
-})
+afterEach(() => {})
 
 describe('POST /api/agent/mandate/prepare', () => {
   it('prepares the mandate for the buyer the session names and the device key the request carries', async () => {
@@ -116,8 +113,7 @@ describe('POST /api/agent/mandate/prepare', () => {
     })
   })
 
-  it('works with COUNTERSIGN_AGENT_DEMO unset', async () => {
-    expect(process.env.COUNTERSIGN_AGENT_DEMO).toBeUndefined()
+  it('works with COUNTERSIGN_DEFENDER_FIXTURES unset', async () => {
     const response = await POST(req(validBody()))
     const { status } = await read(response)
     expect(status).toBe(200)

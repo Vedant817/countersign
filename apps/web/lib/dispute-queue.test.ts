@@ -283,8 +283,8 @@ describeWithDb('loadDisputeQueue', () => {
 
 describe('disputesUseDemoView', () => {
   it('keeps Defender fixtures available with their own flag and no agent flag', () => {
-    vi.stubEnv('COUNTERSIGN_AGENT_DEMO', '')
-    vi.stubEnv('COUNTERSIGN_DEFENDER_DEMO', '1')
+    vi.stubEnv('COUNTERSIGN_DEFENDER_FIXTURES', '')
+    vi.stubEnv('COUNTERSIGN_DEFENDER_FIXTURES', '1')
     vi.stubEnv('NODE_ENV', 'development')
     expect(disputesUseDemoView()).toBe(true)
     vi.stubEnv('NODE_ENV', 'production')
@@ -295,19 +295,19 @@ describe('disputesUseDemoView', () => {
   })
 
   it('serves fixtures only in a non-production build with the flag on', () => {
-    vi.stubEnv('COUNTERSIGN_AGENT_DEMO', '1')
+    vi.stubEnv('COUNTERSIGN_DEFENDER_FIXTURES', '1')
     vi.stubEnv('NODE_ENV', 'development')
     expect(disputesUseDemoView()).toBe(true)
   })
 
   it('never serves fixtures from `next start`, even with the flag on', () => {
-    vi.stubEnv('COUNTERSIGN_AGENT_DEMO', '1')
+    vi.stubEnv('COUNTERSIGN_DEFENDER_FIXTURES', '1')
     vi.stubEnv('NODE_ENV', 'production')
     expect(disputesUseDemoView()).toBe(false)
   })
 
   it('serves the real queue when no flag is set', () => {
-    vi.stubEnv('COUNTERSIGN_AGENT_DEMO', '')
+    vi.stubEnv('COUNTERSIGN_DEFENDER_FIXTURES', '')
     vi.stubEnv('NODE_ENV', 'development')
     expect(disputesUseDemoView()).toBe(false)
   })

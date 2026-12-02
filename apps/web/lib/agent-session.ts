@@ -1,61 +1,8 @@
 import 'server-only'
 
 /**
- * The agent demo's session: a real mandate, a real agent key, a real checkout — provisioned server-side.
- *
- * ## What this file is for
- *
- * S-10 (`/agent`) needs a buyer before it can show anything: a wallet, a device credential, an agent
- * key bound into a signed mandate, a budget and a price lock. Every one of those is real here — vi
- * issues the L1, vi prepares and signs the L2, and the row that lands in `mandates` is the same row the
- * Gate reads. What is **fixture-like** is only the custody of the device key (`./demo-device.ts` explains
- * that); the intent is compiled through a real compiler run.
- *
- * **The buyer is not created here (D-060).** `provisionAgentSession` requires the id of a row that already
- * exists — one a person created by signing up — and refuses anything else. Before this it minted a fresh
- * `usr_…` for a request with no cookie, so a browser could hold an identity nobody had authenticated for
- * and `user_id` in a request body was the only thing saying whose budget it was.
- *
- * The alternative — a hand-written `MandateRow` — was rejected on purpose. A fabricated mandate would
- * make the whole demo a mock of itself, and the one thing this project cannot afford is a demo that
- * proves nothing about the code.
- *
- * ## Provisioning, step by step
- *
- * ```
- *   user ─▶ wallet ─▶ device key (browser, non-extractable)
- *                        │
- *                        ├─▶ vi POST /v1/keys/agent          → agent kid + encrypted private key
- *                        ├─▶ vi POST /v1/l1/issue            → the L1 that binds the device key
- *                        ├─▶ vi POST /v1/l2/prepare          → the signing input
- *                        ├─▶ sign the signing input (P-256)  → the buyer's own signature
- *                        ├─▶ vi POST /v1/l2/finalize         → the L2, with disclosures
- *                        └─▶ mint_delegated (db)             → mandates + budget + wallet cap
- * ```
- *
- * ## Prepare and finalize
- *
- * That pipeline has the buyer's device key at its centre, so it is written as two phases:
- * `prepareAgentSession` does everything up to and including `vi POST /v1/l2/prepare` and seals what
- * the second phase needs into a `pending` token (`./pending-session-token.ts`, HMAC under
- * `SESSION_SECRET`); the buyer's browser signs `signing_input` with its own non-extractable key; and
- * `finalizeAgentSession` verifies the token, hands vi the signature, and writes the mandate, budget
- * and wallet cap. `provisionAgentSession` is the two phases back to back with the demo's own
- * server-held key (`./demo-device.ts`) — the fixture whose custody the real flow removes.
- *
- * ## Refusals, not throws
- *
- * Every step returns a `Result` and the first failure stops the run with a sentence naming what is
- * missing. A demo that 500s when `VI_SERVICE_URL` is unset is a demo a judge cannot diagnose; the same
- * rule as `gate-runtime.ts` and D-053.
- *
- * ## The constraint set, and why it is small
- *
- * The mandate carries `allowed_merchants`, `allowed_payees`, `amount_range.max = cap` and
- * `budget.max = cap`. It deliberately does **not** carry `line_items`: the demo's intent is "buy running
- * shoes under $50", the item category is a preference rather than a limit, and a line-items constraint
- * whose vocabulary the catalog has to match exactly would make the demo fail for a reason that has
- * nothing to do with the control being demonstrated. §8.13's demo is about the cap.
+ * Buyer-scoped mandate preparation and finalization. The browser owns the device private key;
+ * vi verifies its signature before the mandate, budget, and wallet cap are written.
  */
 import {
   csError,
@@ -98,7 +45,6 @@ import { merchantIdentity } from './merchant'
 import { applyCap, assertStoreCurrency } from './apply-cap'
 import { assertNoAmbiguities } from './agent-intent'
 import { compileIntent, compilerModelLabel } from './intent-compiler'
-import { createDemoDeviceKey } from './demo-device'
 import { deviceThumbprint } from './device-thumbprint'
 import { pickActiveWallet } from './active-wallet'
 import {
@@ -108,11 +54,6 @@ import {
   type PendingAgentSession,
 } from './pending-session-token'
 import { AGENT_AUDIENCE, agentIssuer, createViClient, readServiceConfig } from './vi-client'
-
-/** The demo is opt-in, local only, and never production — the same gate the signing lab uses. */
-export function agentDemoAllowed(): boolean {
-  return process.env.COUNTERSIGN_AGENT_DEMO === '1' && process.env.NODE_ENV !== 'production'
-}
 
 export interface AgentSession {
   readonly userId: UserId
@@ -128,30 +69,9 @@ export interface AgentSession {
   readonly createdAtEpochSec: number
 }
 
-export interface ProvisionInput {
-  /** The buyer's own words. They become the mandate's `nl_intent` and the first line of the read-back. */
-  readonly intent: string
-  /** The per-purchase cap in minor units. */
-  readonly capMinor: bigint
-  /**
-   * Whose mandate this is — a buyer that already exists, resolved by the caller from the session.
-   *
-   * **Required, and not defaulted.** This used to be optional: with no cookie the provisioner minted a
-   * fresh `usr_…` (`demo.buyer.<id>@example.test`), which is how a browser got an identity without a
-   * credential (audit §4, D-060). A default here would be the same door under a different name, so the
-   * type refuses to compile a call that does not name the buyer it is acting for.
-   *
-   * A cookie that names a row which is gone (a restored database, or a forged id shaped like a real one)
-   * refuses with `CS_NOT_FOUND` rather than silently minting a stranger: a session that quietly becomes a
-   * different person is the bug this parameter exists to remove.
-   */
-  readonly userId: UserId
-}
-
 /**
  * What `prepareAgentSession` needs before it will run. The buyer is named by id (D-060) and the
- * device key arrives from the caller — the browser's own non-extractable key in the real flow, the
- * demo's server-minted one in `provisionAgentSession`.
+ * device key arrives from the caller — the browser's own non-extractable key in the real flow, the buyer's browser.
  */
 export interface PrepareAgentSessionInput {
   /** Whose mandate this is — an existing `BUYER` row's id, resolved by the caller from the session. */
@@ -684,47 +604,6 @@ export async function finalizeAgentSession(
       createdAtEpochSec: new Date(nowMs).getUTCSeconds(),
     },
   }
-}
-
-/**
- * Provision one buyer session: the two phases back to back, with the demo's own server-held key.
- *
- * The real flow replaces only the middle of this function: `prepareAgentSession` is called with the
- * browser's public key, the *browser* signs `signingInput` with its non-extractable key, and
- * `finalizeAgentSession` receives that signature. Here the signing happens on the server against
- * `./demo-device.ts`'s per-call key — real bytes, real signature, fixture custody — so every
- * downstream verifier behaves exactly as the real flow's would.
- *
- * The demo gate is checked here exactly as it always was, and again inside each phase, so a future
- * caller that skips this wrapper is still gated.
- */
-export async function provisionAgentSession(
-  input: ProvisionInput,
-): Promise<Result<AgentSession, CsError>> {
-  if (!agentDemoAllowed()) {
-    return err(
-      csError(
-        'CS_FORBIDDEN',
-        'The agent demo is available only when COUNTERSIGN_AGENT_DEMO=1 and NODE_ENV is not production.',
-      ),
-    )
-  }
-  const deviceKey = await createDemoDeviceKey()
-  const prepared = await prepareAgentSession({
-    userId: input.userId,
-    intent: input.intent,
-    capMinor: input.capMinor,
-    devicePublicJwk: deviceKey.publicJwk,
-    deviceKid: deviceKey.kid,
-  })
-  if (!prepared.ok) return prepared
-  const signature = await deviceKey.sign(prepared.value.signingInput)
-  return finalizeAgentSession({
-    userId: input.userId,
-    pending: prepared.value.pending,
-    prepareId: prepared.value.prepareId,
-    signatureB64Url: signature,
-  })
 }
 
 /* ------------------------------------------------------------------------------------------ */

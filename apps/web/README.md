@@ -67,7 +67,7 @@ a wallet follows `/wallet?next=/agent`; Wallet validates the destination through
 round trip. Cancellation and errors preserve a safe retry path. A successful save resumes the caller.
 
 `pnpm --filter @countersign/web test:e2e` uses Chromium's virtual platform authenticator. The agent
-flag is empty; Defender fixtures have `COUNTERSIGN_DEFENDER_DEMO=1` outside production, and the signing
+flag is empty; Defender fixtures have `COUNTERSIGN_DEFENDER_FIXTURES=1` outside production, and the signing
 lab retains `SIGNING_LAB_ENABLED`. E2E output uses `.next-e2e` so the existing developer server and
 production build can retain their own `.next` output. Supply an explicit seeded test `DATABASE_URL`
 to share the same isolated database with the app and E2E helpers. Browser wallet placeholders are

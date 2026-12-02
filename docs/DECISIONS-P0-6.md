@@ -27,7 +27,7 @@ Four consequences are decisions rather than implementation detail:
    reproducible by a judge with no provider key, and it shares every control with the model path.
 4. **The demo's buyer key is generated server-side** (`apps/web/lib/demo-device.ts`), because S-10 has no
    browser tab to hold a non-extractable device key. It is single-use, never persisted, and gated behind
-   `COUNTERSIGN_AGENT_DEMO=1` outside production. Everything else in a session is real: vi mints the agent
+   `retired agent demo flag=1` outside production. Everything else in a session is real: vi mints the agent
    key, issues the L1, prepares the L2, verifies the P-256 signature on finalize, and the mandate, budget
    and wallet cap land in Postgres. The one thing lost is _key custody_, and it is stated in the module
    header rather than hidden.

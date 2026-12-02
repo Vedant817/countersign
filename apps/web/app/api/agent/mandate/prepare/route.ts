@@ -14,7 +14,7 @@
  *    non-extractable, IndexedDB) and sends its public half plus `dev_<thumbprint>`. There is no
  *    server-minted key on this path, so there is no `lib/demo-device.ts` involved and no private half
  *    ever reaches the server.
- * 2. **There is no demo gate.** `COUNTERSIGN_AGENT_DEMO` is not read here. A signed-in buyer with no demo
+ * 2. **There is no demo gate.** `COUNTERSIGN_DEFENDER_FIXTURES` is not read here. A signed-in buyer with no demo
  *    flag is exactly the caller this route exists for; the deployment's suitability is a separate question
  *    from the caller's identity, and the old route is still the gated one until it is retired.
  * 3. **The body cannot name a buyer.** `user_id` in the body is stripped by the schema and never read;

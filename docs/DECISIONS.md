@@ -1664,12 +1664,12 @@ session's, and **allows** a request with no session at all. The `session === und
 requirement goes when real accounts land; today it stays open on purpose.
 **Reason:** The alternative — requiring a session — would break `scripts/agent-acceptance.mts`, which drives
 `/api/agent/session` and `/api/agent/run` with plain `fetch` and no cookie jar, and the run route is already closed
-to a deployed application by `agentDemoAllowed()` (`COUNTERSIGN_AGENT_DEMO=1` **and** a non-production `NODE_ENV`).
+to a deployed application by `retired agent gate()` (`retired agent demo flag=1` **and** a non-production `NODE_ENV`).
 What the guard removes is the hole that mattered: one browser spending another browser's mandate. Guarding the
 anonymous case as well would be a rule with no reader, which is the half-feature this audit keeps removing.
 **Evidence:** `apps/web/lib/session.ts` (`guardRunUser`), `apps/web/lib/session.test.ts` ("allows an anonymous
 request"), `apps/web/tests/e2e/session.spec.ts` (the third test: 403 + "does not belong to this browser"),
-`apps/web/lib/agent-session.ts` (`agentDemoAllowed`).
+`apps/web/lib/agent-session.ts` (`retired agent gate`).
 
 ## D-058 - The worker reports liveness through a table, because a Render worker has no port
 
@@ -1756,7 +1756,7 @@ generic `401` whether the address is taken or not, so the form is not a director
 
 **No session without credentials.** `provisionAgentSession` no longer mints a user. It requires a `userId`
 that already exists, and the only route that calls it (`POST /api/agent/session`) requires a signed-in
-`BUYER` (`requireBuyer` → 401 anonymous, 403 wrong persona). The `COUNTERSIGN_AGENT_DEMO=1` gate stays on
+`BUYER` (`requireBuyer` → 401 anonymous, 403 wrong persona). The `retired agent demo flag=1` gate stays on
 top: a demo deployment is still not a production one, but the demo can no longer hand out an identity.
 `rememberUser` is gone from the provisioning path (a password sign-in is the only thing that writes a
 session now); the function is kept only as the tested session primitive it always was.
@@ -1880,7 +1880,7 @@ observed against the sandbox — the routes are wired to the real client, not to
 Their gate removal is brought forward from commit 6 so commit 5 can actually test browser-held
 signing. Authentication, buyer/mandate/agent ownership, validation and signature verification remain;
 the legacy server-key route and signing lab remain gated. Defender fixtures gain a dedicated
-non-production `COUNTERSIGN_DEFENDER_DEMO` flag with legacy compatibility. Independent `.next-e2e`
+non-production `COUNTERSIGN_DEFENDER_FIXTURES` flag with legacy compatibility. Independent `.next-e2e`
 output avoids sharing a dev lock and survives production builds. Account E2E helpers now use browser
 prepare/passkey/sign/finalize rather than the legacy session route.
 

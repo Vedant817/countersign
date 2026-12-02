@@ -11,7 +11,7 @@
  *
  * So the page now has two branches, and this file is the honest one:
  *
- *  1. `COUNTERSIGN_AGENT_DEMO=1` and not production → the demo cases (unchanged, still labelled).
+ *  1. `COUNTERSIGN_DEFENDER_FIXTURES=1` and not production → the demo cases (unchanged, still labelled).
  *  2. otherwise → **only rows in `disputes`**, read here, with the router's own verdict where the
  *     router has run and `null` where it has not.
  *
@@ -45,16 +45,14 @@ export const DISPUTE_QUEUE_LIMIT = 25
 /**
  * Which branch `/disputes` renders: the fixture demo, or the rows in `disputes`.
  *
- * The rule is `agentDemoAllowed()`'s — `COUNTERSIGN_AGENT_DEMO=1` **and** `NODE_ENV !== 'production'` —
+ * The rule is `retired agent gate()`'s — `COUNTERSIGN_DEFENDER_FIXTURES=1` **and** `NODE_ENV !== 'production'` —
  * restated here as a named decision so a test can pin it. It matters more than it looks: a fixture
  * dispute rendered on a merchant's page is a lie the layout tells well, and `next start` sets
  * `NODE_ENV=production`, so the demo branch cannot be reached in a deployed build even with the flag on.
  */
 export function disputesUseDemoView(): boolean {
   return (
-    (process.env['COUNTERSIGN_DEFENDER_DEMO'] === '1' ||
-      process.env.COUNTERSIGN_AGENT_DEMO === '1') &&
-    process.env.NODE_ENV !== 'production'
+    process.env['COUNTERSIGN_DEFENDER_FIXTURES'] === '1' && process.env.NODE_ENV !== 'production'
   )
 }
 

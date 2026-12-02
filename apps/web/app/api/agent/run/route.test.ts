@@ -158,7 +158,6 @@ describe('POST /api/agent/run — the ownership guards', () => {
   })
 
   it('streams a run the buyer owns without a demo flag', async () => {
-    vi.stubEnv('COUNTERSIGN_AGENT_DEMO', '')
     const response = await POST(req())
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toMatch(/^text\/event-stream/)
