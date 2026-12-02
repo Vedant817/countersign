@@ -12,8 +12,9 @@ node --env-file=.env.local ./node_modules/tsx/dist/cli.mjs apps/web/scripts/sand
 
 The environment must provide `DATABASE_URL`, `BUYER_PASSWORD`, `PAYPAL_BUYER_EMAIL`,
 `PAYPAL_BUYER_PASSWORD` and `PAYPAL_ENV=sandbox`. The server also needs its PayPal sandbox credentials.
-For that IPv4 URL, launch Next with `--hostname 127.0.0.1 -p 3100`; an anonymous callback preflight
-refuses redirects to another origin before PayPal login. Cookies are bound to their original host.
+Launch Next on port 3100 and use `http://localhost:3100` for both sign-in and callback redirects;
+an anonymous callback preflight refuses redirects to another origin before PayPal login.
+Cookies are bound to their original host.
 
 The runner observes email, password, login-button, consent, callback and human-challenge states;
 it supports Log In / Continue / Pay role/text fallbacks and excludes transparent/off-screen fields.
@@ -21,6 +22,13 @@ Captcha/OTP/2FA stops the run for a human. Logs contain URL origins/paths, never
 wallet token bytes. Screenshots are kept in a timestamped directory under
 `%TEMP%/countersign-vault-save`. Success requires `saved=1` and a fresh ACTIVE non-placeholder DB row.
 An exit code of 1 is a failure, even if login or consent appeared to work.
+
+After saving, run `node --env-file=.env.local ./node_modules/tsx/dist/cli.mjs apps/web/scripts/sandbox-wallet-order.mts`
+from the repository root to create and read back a real **USD 1.00 sandbox capture** using that
+buyer's newest active non-placeholder DB wallet. It prints the wallet row id/status and PayPal
+order/capture ids, status and amount; it never prints token bytes. Request and invoice ids are fixed
+per wallet to prevent a repeated probe from intentionally creating another order. This verifies the
+saved wallet directly through the production PayPal client; it does not exercise agent signing or Gate.
 
 ## Merchant MCP (WP-14)
 
