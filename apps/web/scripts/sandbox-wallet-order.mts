@@ -3,7 +3,7 @@ import { desc, eq } from 'drizzle-orm'
 
 import { systemClock } from '@countersign/core'
 import { BUYER, closeDb, db, findUserByEmail, paypalWallets } from '@countersign/db'
-import { PayPalClient, orderCreateRequestId } from '@countersign/paypal'
+import { PayPalClient, captureSchema } from '@countersign/paypal'
 
 async function main(): Promise<void> {
   if (process.env['PAYPAL_ENV'] !== 'sandbox') throw new Error('Requires PAYPAL_ENV=sandbox')
@@ -46,14 +46,15 @@ async function main(): Promise<void> {
       ],
       payment_source: { paypal: { vault_id: wallet.payment_token_id } },
     },
-    { requestId: orderCreateRequestId(wallet.id), prefer: 'return=representation' },
+    { requestId: `cs:${wallet.id}:create`, prefer: 'return=representation' },
   )
   if (!created.ok) throw new Error(`createOrder failed: ${created.error.code}`)
   console.info(`paypal_order_id=${created.value.id} create_status=${created.value.status}`)
   const fetched = await client.getOrder(created.value.id)
   if (!fetched.ok) throw new Error(`getOrder failed: ${fetched.error.code}`)
-  const captures =
+  const captures = (
     fetched.value.purchase_units?.flatMap((unit) => unit.payments?.captures ?? []) ?? []
+  ).map((capture) => captureSchema.parse(capture))
   console.info(`paypal_order_status=${fetched.value.status}`)
   for (const capture of captures) {
     console.info(
