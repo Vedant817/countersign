@@ -1,26 +1,13 @@
 # HUMAN TODO — things only Vedant can do
 
-## ☐ Authorize any further sandbox vault attempt after correcting the local callback origin (2 Dec 2026, IST)
+## Resolved: local sandbox vault save and first saved-wallet charge (2 Dec 2026, IST)
 
-The requested **two headed attempts are exhausted**. No captcha, OTP or 2FA prompt was observed.
-Attempt 2 completed password login, reached PayPal's “Set up once. Pay faster next time.” page, clicked
-consent, then ended at `http://localhost:3100/buyer-login` despite starting at
-`http://127.0.0.1:3100`. An independent anonymous callback navigation reproduced the origin change:
-`http://127.0.0.1:3100/api/wallet/vault/return` redirects to
-`http://localhost:3100/buyer-login?next=%2Fwallet`. Host-bound buyer/setup cookies cannot follow that
-change. This supersedes the earlier diagnosis that the current credentials cannot authenticate.
-
-The DB read before the test suite found **0 buyer wallet rows / 0 active non-placeholder wallets**.
-No order was attempted and there is no real order id to report. Attempt 2 exited 1 at
-`paypal_consent`; its screenshot is
-`C:/Users/vedan/AppData/Local/Temp/countersign-vault-save/2026-12-02T08-05-25-641Z/failure-paypal_consent.png`.
-
-Before another run, the local app must use the same origin for sign-in and callbacks. For an IPv4
-local run, start Next with `--hostname 127.0.0.1 -p 3100` and use
-`BASE_URL=http://127.0.0.1:3100`. The runner now checks the anonymous callback redirect before opening
-a browser or contacting PayPal and refuses a host change. The existing local server was left running.
-**Human-only action:** authorize a further PayPal attempt beyond the two-run limit, or complete the
-save manually with consistent origins. No additional attempt was made in this task.
+The renewed authorization allowed two headed attempts. **Attempt 1 succeeded** after the runner
+started at `http://localhost:3100`, matching the app's callback redirects. No captcha or OTP appeared;
+no human intervention is needed for this save. DB proof: wallet `wal_01M8TXTK834FN7MQZD0AXKH4Q3`,
+`ACTIVE`, non-placeholder token (bytes withheld). PayPal order `7SD64558JU674115U` and capture
+`1RW83813UF1873306` are `COMPLETED` for **USD 1.00**, independently read back from sandbox.
+This supersedes the earlier origin/login blocker and the historical manual-save request below.
 
 ---
 
@@ -59,7 +46,7 @@ variables.
 
 ---
 
-## ☐ Perform one manual PayPal sandbox vault save in a browser at http://127.0.0.1:3000/wallet
+## Completed by agent: manual sandbox vault save no longer required (historical notes below)
 
 **Blocks:** live PayPal vault payment token for the seeded buyer (Asha) on the local dev stack.
 

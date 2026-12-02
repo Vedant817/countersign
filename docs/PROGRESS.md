@@ -1,6 +1,20 @@
 # PROGRESS — Countersign work packages
 
-## 2 December 2026 (IST): sandbox vault recovery — blocked
+## 2 December 2026 (IST): real saved-wallet sandbox capture — verified locally
+
+On `prod/real-users` only: `2a43828` uses `http://localhost:3100` for the vault runner,
+matching callback redirects without changing the app. The first of two authorized headed attempts
+succeeded: fresh ACTIVE non-placeholder wallet `wal_01M8TXTK834FN7MQZD0AXKH4Q3`. No challenge appeared.
+Order `7SD64558JU674115U`, capture `1RW83813UF1873306`: COMPLETED, USD 1.00, real PayPal read-back.
+This was a direct saved-wallet/client check, not an agent/Gate purchase acceptance run.
+
+`32b7e9f` isolates the seed suite and dispute approval/queue suites in migrated disposable databases:
+real sign-ups owned the seed emails with generated ids, causing four seed unique-email failures
+and two suite-setup FK failures. Focused check: 3 files / 56 tests pass, no assertions weakened.
+The role needs CREATEDB. Full requested local checks are recorded in `docs/FINAL_REPORT.md`.
+`main` stays frozen at `eb05a31`; protected untracked work remains untouched.
+
+## Earlier 2 December 2026 (IST): sandbox vault recovery — superseded blocker
 
 On `prod/real-users` only, runner commit `8426140` adds competing PayPal login states, role/text
 fallbacks, visible challenge stops, URL logging and callback-origin preflight. Two headed runs used;

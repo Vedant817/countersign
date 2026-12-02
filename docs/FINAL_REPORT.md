@@ -1,4 +1,109 @@
-# Sandbox vault recovery report — 2 December 2026 (IST)
+# Real saved-wallet sandbox payment — 2 December 2026 (IST)
+
+Branch: `prod/real-users`, starting head `13973f8`. This section supersedes the earlier blocked
+report below. `main` remains frozen at `eb05a31` locally and on origin.
+
+## Actual sandbox result
+
+The vault runner now defaults to **http://localhost:3100**, matching the existing app's redirects.
+Buyer login, vault start and callback all used that origin. The app's redirect implementation was
+not changed. **Headed attempt 1 of the two newly authorized attempts succeeded** (exit 0);
+no captcha, OTP or 2FA prompt appeared and no second attempt was needed.
+
+The runner checked `saved=1` and read a fresh, ACTIVE, non-placeholder wallet directly from Postgres:
+
+```text
+vault_saved=true
+wallet_id=wal_01M8TXTK834FN7MQZD0AXKH4Q3
+wallet_status=ACTIVE
+wallet_token_non_placeholder=true
+wallet_page_status=PayPal payment method saved.
+```
+
+Screenshots are local under
+`C:/Users/vedan/AppData/Local/Temp/countersign-vault-save/2026-12-02T08-26-46-673Z/`.
+Token bytes, passwords, cookies and database connection strings were not printed.
+
+The new `apps/web/scripts/sandbox-wallet-order.mts` reads that saved wallet and calls the real
+production PayPal client with CAPTURE intent for **USD 1.00**. Request and invoice ids are fixed
+per wallet. The create call and a separate order GET returned:
+
+```text
+paypal_order_id=7SD64558JU674115U create_status=COMPLETED
+paypal_order_status=COMPLETED
+paypal_capture_id=1RW83813UF1873306 status=COMPLETED amount=1.00 currency=USD
+```
+
+Exit **0**. A subsequent read-only proof also called GET order and GET capture independently:
+both still COMPLETED, amount 1.00 USD. The application DB still has exactly **1 buyer wallet / 1
+ACTIVE non-placeholder wallet**, with the same wallet row. This is a direct saved-wallet/client
+sandbox capture; it does not claim agent signing, Gate acceptance, an internal application order row,
+hosted deployment or CI acceptance.
+
+## Exact previous test failures and root cause
+
+The old run's four failed tests were all in `packages/db/test/seed.test.ts`:
+
+1. `merchants row for the MERCHANT persona exists after the seed and running it twice does not create a second`
+2. `(a) overwrites a non-null merchant id when PAYPAL_MERCHANT_ID is explicitly set`
+3. `(b) leaves a non-null merchant id unchanged when PAYPAL_MERCHANT_ID is unset (fallback must not overwrite)`
+4. `sets the buyer password hash when BUYER_PASSWORD is set and leaves it alone when unset`
+
+Each reached `runSeed`, whose fixed-id upsert collided with `users_email_key` (PostgreSQL **23505**).
+The application buyer and merchant already own those emails under real generated ids; neither
+fixed seed user id exists. This was verified with booleans, without printing account details.
+Changing the seed to take over those users would change real account ownership.
+
+There were also **two failed suites**, not four additional failed tests:
+`apps/web/lib/dispute-approval.live.test.ts` failed in beforeAll on the missing seed merchant owner,
+and `apps/web/lib/dispute-queue.test.ts` failed inserting an agent referencing the missing seed buyer
+(PostgreSQL **23503**). They assumed a pre-seeded application DB and did not provision their parents.
+Seventeen tests in those suites never ran in the old report; this accounts for 17 of its 18 skips.
+
+Fix: `packages/db/test/support/isolated-database.ts` creates a unique disposable test database using
+the configured server/credentials, applies committed migrations, switches only that test worker's
+connection, then drops its own database and restores the environment. The seed suite uses an empty
+DB; both dispute suites seed their own prerequisites. It fails rather than falling back to application
+data if CREATEDB is unavailable. All assertions remain, with no added skips, only-tests or PayPal fakes.
+
+Focused validation: **3 files / 56 tests passed**, exit **0**. Full validation: **172 files passed,
+3408 tests passed, 1 pre-existing skip** (`apps/web/lib/llm.test.ts`, live credentials absent), exit **0**.
+No external 429 occurred and no full-suite retry was needed. The post-test DB proof confirmed that
+the real wallet and generated buyer/merchant identities remain intact.
+
+## Requested local checks
+
+`DATABASE_URL` was loaded from `.env.local` without printing it. Build explicitly used
+`NODE_ENV=production`. Node v22.23.3 / pnpm 12.8.1 were the installed tools (repo engine: Node >=24).
+The two `.mts` scripts also pass an explicit TypeScript project check, exit **0**, because the app's
+normal tsconfig excludes them. Focused ESLint and changed-file Prettier checks pass, exit **0**.
+
+| Command                          | Exit | Final output                                                                                                |
+| -------------------------------- | ---: | ----------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`                 |    0 | `apps/web typecheck: Done`; `apps/worker typecheck: Done`                                                   |
+| `pnpm lint`                      |    0 | `18 problems (0 errors, 18 warnings)`; `money-discipline: clean (224 files across 15 roots)`                |
+| `pnpm format:check`              |    1 | `[warn] scripts/check-ids.mjs`; `Code style issues found in the above file.`                                |
+| `pnpm test`                      |    0 | `Test Files 172 passed (172)`; `Tests 3408 passed \| 1 skipped (3409)`                                      |
+| `pnpm secret-scan`               |    0 | `576 commits scanned.`; `no leaks found` (working-tree scan also clean)                                     |
+| `NODE_ENV=production pnpm build` |    0 | `○ (Static) prerendered as static content`; `ƒ (Dynamic) server-rendered on demand`; `apps/web build: Done` |
+
+Format's sole failure is the protected untracked scratch file, left untouched as instructed.
+Full logs, exit-code JSON and the final read-only proof are under
+`C:/Users/vedan/AppData/Local/Temp/countersign-real-wallet-checks-20261202/`.
+
+Implementation commits: `2a43828` (localhost), `32b7e9f` (isolated DB suites), `c7c8f6c`
+(saved-wallet charge probe), `e738c8c` (schema validation and explicit script typecheck).
+Delivery is confined to `origin/prod/real-users`; the final handoff includes the pushed docs commit,
+remote-head verification, log and status. Final documentation changes receive a format check and
+another secret scan before push.
+
+The protected untracked `docs/demo/inspect/`, `scripts/check-ids.mjs` and
+`scripts/make-rough-demo.ps1` were left out of every commit. No main commit, merge, push or deployment
+was performed; the prohibited hosted URL was not used.
+
+---
+
+# Earlier sandbox vault recovery report — 2 December 2026 (IST)
 
 Branch: `prod/real-users`, starting head `d9fd5b9`. Runner fix: `8426140`.
 **Outcome: blocked after the two permitted headed attempts. No saved wallet and no order.**
