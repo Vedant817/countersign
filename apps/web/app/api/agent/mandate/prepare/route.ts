@@ -1,31 +1,7 @@
 /**
- * `POST /api/agent/mandate/prepare` — phase 1 of a **buyer-held-key** mandate.
- *
- * This is the HTTP face of `prepareAgentSession`: it takes the buyer's sentence and cap, compiles them,
- * calls vi's `POST /v1/l2/prepare`, and hands back the exact bytes for the buyer's browser to sign. It
- * signs nothing itself — `POST /api/agent/mandate/finalize` (a later commit) is where the signature
- * arrives.
- *
- * ## What is different from `POST /api/agent/session`
- *
- * Three things, all of them deliberate:
- *
- * 1. **The device key comes from the request.** The buyer's browser generated it (`browser-keystore.ts`,
- *    non-extractable, IndexedDB) and sends its public half plus `dev_<thumbprint>`. There is no
- *    server-minted key on this path, so there is no `lib/demo-device.ts` involved and no private half
- *    ever reaches the server.
- * 2. **There is no demo gate.** `COUNTERSIGN_DEFENDER_FIXTURES` is not read here. A signed-in buyer with no demo
- *    flag is exactly the caller this route exists for; the deployment's suitability is a separate question
- *    from the caller's identity, and the old route is still the gated one until it is retired.
- * 3. **The body cannot name a buyer.** `user_id` in the body is stripped by the schema and never read;
- *    the buyer is `requireBuyer`'s cookie, and nothing else (D-060).
- *
- * ## Refusals, in order
- *
- * Same-origin (a state-changing `POST`, S-17), then the body's shape, then the account, then the device
- * key. The device key is thumbprinted **here** as well as inside `prepareAgentSession`: a `deviceKid` that
- * is not `dev_<thumbprint of the key it arrived with>` is a request the buyer can fix by reloading, and
- * refusing it before vi is called means the refusal costs no vi call and writes no row.
+ * Prepare a mandate for the signed-in buyer and their browser's device public key. The server
+ * compiles and seals pending state, then returns vi's exact signing bytes and read-back. Signing and
+ * passkey confirmation happen in the browser; finalization verifies both on the server.
  */
 import { NextResponse } from 'next/server'
 import { z } from 'zod'

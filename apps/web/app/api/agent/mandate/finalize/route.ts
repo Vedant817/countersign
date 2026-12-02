@@ -1,32 +1,8 @@
 /**
- * `POST /api/agent/mandate/finalize` — phase 2 of a **buyer-held-key** mandate.
- *
- * This is the HTTP face of `finalizeAgentSession`: it takes the `pending` token the prepare route handed
- * out, the `prepareId` it named, and the buyer's own ES256 signature over `signingInput`, and it writes
- * the mandate. **The server signs nothing here.** There is no server-held device key on this path and no
- * `lib/demo-device.ts` import; the signature arrives from the browser's non-extractable P-256 key, and vi
- * verifies it against its own stored prepare record before a single row is written.
- *
- * ## What is different from `POST /api/agent/session`
- *
- * Same three deliberate differences as the prepare route:
- *
- * 1. **The signature comes from the request.** The buyer's browser holds the only private half.
- * 2. **There is no demo gate.** `COUNTERSIGN_DEFENDER_FIXTURES` is not read here. A signed-in buyer with no demo
- *    flag is exactly the caller this route exists for; the gated route is retired in a later commit.
- * 3. **The body cannot name a buyer.** `user_id` in the body is stripped by the schema and never read;
- *    the buyer is `requireBuyer`'s cookie, and nothing else (D-060).
- *
- * ## Refusals, in order
- *
- * Same-origin (a state-changing `POST`, S-17), then the body's shape, then the account, then the session
- * functions. `finalizeAgentSession` opens the token in the order signature → shape → expiry → buyer →
- * `prepareId` (`lib/pending-session-token.ts:151`, `lib/agent-session.ts:626`), so a token minted for a
- * different buyer is `CS_FORBIDDEN` and an expired one is `CS_VALIDATION` before vi is called at all.
- *
- * The response carries what the agent chat needs to render the mandate — the same ids and read-back
- * `POST /api/agent/session` returns — and **no `pending` token**: a spent token has no second use, and
- * handing it back would invite a retry against a prepare record vi has already closed.
+ * Finalize an owned buyer mandate. The request carries the browser's device signature and WebAuthn
+ * proof. The session service checks the sealed pending state and verifies/consumes the passkey
+ * challenge before vi may finalize the L2 or any mandate/budget/cap is written.
+ * Same-origin, schema and buyer guards run at this boundary; the body cannot name another buyer.
  */
 import { NextResponse } from 'next/server'
 import { z } from 'zod'

@@ -7,7 +7,7 @@
  *     an ambiguous one (`CS_VALIDATION` with the compiler's own question in `userMessage`), and returns
  *     the exact `signingInput` bytes for this device key. A non-2xx here means **nothing is signed**:
  *     the refusal (an open question, no wallet, a lost device) is surfaced and the flow stops.
- *  2. **Step up** (`stepUp`). A passkey ceremony whose challenge is the `signingInput` itself. A `null`
+ *  2. **Step up** (`stepUp`). A passkey ceremony using a server-issued challenge bound to the sealed pending mandate. A `null`
  *     assertion means the ceremony was cancelled or is unavailable — the lab's rule applies unchanged:
  *     **do not sign** (this plan, §b.4; `lab/device-sign/page.tsx:200`–`:204`).
  *  3. **Sign and finalize.** `signSigningInput` signs the exact `signingInput` string, byte for byte —
@@ -208,7 +208,7 @@ export async function signMandate(input: SignMandateInput): Promise<SignMandateR
     }
   }
 
-  // --- 3. The passkey ceremony over the exact signing input -------------------------------------------
+  // --- 3. The passkey ceremony for this prepared mandate -------------------------------------------
   let assertion
   try {
     const confirmation = await stepUp(userId, signingInput, { pending, prepareId })

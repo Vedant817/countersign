@@ -1,3 +1,78 @@
+# Real-buyer agent path and server WebAuthn acceptance — 2 December 2026, 19:01 IST
+
+Scope: tasks A–C on `prod/real-users`. Implementation commit `6903ddb`; the final report commit changes documentation and source comments only. Local and remote `main` were verified at frozen `eb05a31`. This section supersedes older readiness snapshots below for this scope.
+
+- Commit 6 (`7b7ab01`): removed the remaining agent demo authorization flag/helper and the server-signing wrapper; signed-in buyer and ownership checks remain.
+- Commit 7 (`8e5a705`, documentation cleanup `ba760e3`): retired server-held device generation, demo order helper, legacy session and PayPal order re-read routes, and the re-read panel. Defender fixtures use `COUNTERSIGN_DEFENDER_FIXTURES=1` outside production. Regression tests retain authentication coverage and prevent reintroducing server-held buyer signing.
+- Server WebAuthn (`6903ddb`): verified registration attestation stores the enrolled COSE public key and counter. Persistent, random, five-minute challenges bind to the buyer, device, sealed pending mandate and ceremony type. Finalization verifies the assertion's challenge, configured origin/rpId, signature, UP/UV and signCount before vi finalization or mandate/budget/cap writes. Challenge consumption and counter updates are transactional, including concurrent replay protection for counterless passkeys. Verified assertion evidence is persisted with the mandate. Existing credentials cannot be replaced through enrollment.
+- No core public types changed. Migration 0011 is additive. Rollout prerequisites and a physical-device check are at the top of `HUMAN_TODO.md`.
+
+## Final local checks and terminal tails
+
+Node 24.13.1, pnpm 12.8.1, PostgreSQL 17. DATABASE_URL was loaded into the shell from `.env.local` without printing it. The full final suite also loaded the configured model/proxy environment so its live completion case actually ran.
+
+```text
+pnpm typecheck                                      exit 0
+apps/web typecheck: Done
+apps/worker typecheck: Done
+
+pnpm lint                                           exit 0
+18 problems (0 errors, 18 warnings)
+money-discipline: clean (227 files across 15 roots)
+
+pnpm format:check                                   exit 1
+[warn] scripts/check-ids.mjs
+Code style issues found in the above file.
+Only the explicitly protected, untracked scratch file fails formatting; it was left alone.
+
+pnpm test --fileParallelism=false                    exit 1
+Test Files  1 failed | 177 passed (178)
+Tests       1 failed | 3460 passed (3461)
+The only failure: apps/web/lib/llm.test.ts live completion, external HTTP 429.
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+
+pnpm test apps/web/lib/llm.test.ts                   exit 1
+Test Files  1 failed (1)
+Tests       1 failed | 7 passed (8)
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+One focused retry, as authorized; no test was skipped or weakened to bypass this failure.
+
+pnpm --filter @countersign/web test:e2e              exit 0
+36 passed (1.0m)
+
+pnpm secret-scan                                    exit 0
+589 commits scanned.
+no leaks found
+
+NODE_ENV=production pnpm build                      exit 0
+Static: prerendered as static content
+Dynamic: server-rendered on demand
+apps/web build: Done
+
+pnpm test:ec                                        exit 0
+601 test references total
+OK edge-case ledger complete.
+
+node scripts/gen-edge-cases.mjs --check              exit 0
+docs/edge-cases.json matches spec section 12 (109 cases). Hand-maintained fields intact.
+```
+
+The 14 real ES256/PostgreSQL step-up cases cover valid enrollment/assertion, wrong origin/challenge/rpId, unknown credential, bad signature, missing UV, stale counters, expired/absent proofs, cross-mandate scope, non-owner/inactive device, invalid enrollment, and concurrent replay with a zero counter. HTTP and finalizer tests cover refusal before downstream effects. Playwright uses a Chromium virtual authenticator and now explicitly replays a successful browser assertion and expects refusal.
+
+## Reproduced failures and fixes during acceptance
+
+Docker was stopped initially; it was started without replacing unavailable database verification with fixtures, and migration 0011 then applied successfully. A full database-enabled parallel run initially passed (3459 passed / one existing live-model skip), but a later run reproduced an existing cross-file fixture race in `packages/db/test/repos.live.test.ts`: another file deleted its discovered mandate before the transaction locked it. Full final acceptance serializes files; CI now provisions/migrates PostgreSQL in each test shard and serializes files too. Tests exercising concurrency still execute their concurrent transactions.
+
+The first isolated browser run had 33 passes and three checkout failures because the fresh store seed had no linked merchant ID. Seeding that isolated database with the configured test-store identity fixed setup; the full browser reruns passed 36/36. No checkout assertion or production merchant guard was weakened. The isolated database is `countersign_e2e_webauthn_20261202`; detached E2E servers used ports 3101/8101 and were stopped afterward. Original app/signing processes on 3100/8100 remained running. E2E payment credentials were empty; this verifies browser/signing/checkout composition, not a new PayPal capture or refund.
+
+The production build and final static/full test runners used Node 24.13.1; detached browser web server used the initially available Node 22.23.3 (compatible with the WebAuthn library). The browser runner used Node 24.13.1. CI is configured for Node 24. No hosted acceptance or physical authenticator is claimed, and no deployment was performed. The allowed external 429 remains unresolved after its one retry.
+
+Raw terminal logs are local under the Windows temporary directory: `countersign-node24-typecheck.log`, `countersign-node24-lint.log`, `countersign-node24-format.log`, `countersign-node24-tests.log`, `countersign-llm-retry.log`, `countersign-playwright-verified.log`, `countersign-secret-final.log`, and `countersign-node24-build.log`.
+
+---
+
+## Historical reports
+
 # Sandbox refund/void and agent plan commits 4-5 - 2 December 2026 (IST)
 
 Branch `prod/real-users`, starting head `11529fd`. No main commit/merge/push or deployment.
