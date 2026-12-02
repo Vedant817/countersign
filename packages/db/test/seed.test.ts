@@ -2,8 +2,8 @@
  * Seed tests — spec **§8.2 AT-M2.2**, §8.13 AT-M13.2, EC-AGT-1, EC-STOCK-3, EC-FX-3, D17.
  *
  * These assert that the **seed data is internally consistent** and that the budget ledger's arithmetic
- * holds — the two things that are decidable without a database. No `DATABASE_URL` is needed and none is
- * read; the PR gate runs this file on a laptop with no Postgres running.
+ * holds — the two things that are decidable without a database. When `DATABASE_URL` is set, the live
+ * assertions below run in a migrated disposable database, independently of application sign-ups.
  *
  * ## The fake `tx`
  *
@@ -21,7 +21,7 @@
  * that a shared wallet cap is enforced across two different mandates. The real race belongs to WP-10's
  * integration suite; pretending a `Map` proves it would be a false assurance.
  */
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 
 import {
@@ -56,11 +56,18 @@ import { SEED_WALLET_CAP, renderSummary, runSeed } from '../src/seed/run'
 import { closeDb, db, type Tx } from '../src/client'
 import { merchants, users } from '../src/schema'
 import { verifyPassword } from '../src/password'
+import { isolatedDatabase } from './support/isolated-database'
 
 const hasDatabase = (process.env['DATABASE_URL'] ?? '').trim() !== ''
+let disposeDatabase: (() => Promise<void>) | undefined
+
+beforeAll(async () => {
+  if (hasDatabase) disposeDatabase = await isolatedDatabase()
+})
 
 afterAll(async () => {
-  if (hasDatabase) await closeDb()
+  if (disposeDatabase) await disposeDatabase()
+  else if (hasDatabase) await closeDb()
 })
 import type { BudgetStore } from '../src/repos/budget'
 import {

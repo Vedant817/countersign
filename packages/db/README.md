@@ -307,6 +307,13 @@ own database, which is the only way to assert "this transaction leaves no row" w
 
 ### Edge cases
 
+The live seed assertions and the web dispute approval/queue suites use
+`test/support/isolated-database.ts`. With `DATABASE_URL` set, they create a unique
+`countersign_test_<uuid>` database on that server, apply the committed migrations, and drop only
+their own database at teardown. The test role needs `CREATEDB`; lack of permission fails setup.
+The dispute suites seed their own prerequisites. These suites never seed or overwrite the configured
+application database: real sign-ups may already own seed emails under different ids.
+
 | ID                                                       | Status here                                                                                                                                                                                                                                                                                           |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **EC-MA-1**                                              | The wallet-cap serialisation is asserted against the `BudgetStore` port: the lock is on the wallet row, spend is summed across mandates, and a released reservation frees the wallet again. The **20-way concurrent race itself needs Postgres** and belongs to WP-10's integration suite (AT-M10.2). |

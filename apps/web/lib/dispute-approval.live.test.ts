@@ -32,6 +32,7 @@ import {
   MERCHANT,
   merchants,
   orders,
+  runSeed,
   SEED_DEVICE_ID,
   SEED_WALLET_ID,
   users,
@@ -40,9 +41,11 @@ import type { FileDeps, FileOutcome } from '@countersign/orchestrator'
 
 import { decideDispute } from './dispute-approval'
 import { loadDisputeDetail } from './dispute-detail'
+import { isolatedDatabase } from '../../../packages/db/test/support/isolated-database'
 
 const DATABASE_URL = process.env['DATABASE_URL']
 const describeWithDb = DATABASE_URL ? describe : describe.skip
+let disposeDatabase: (() => Promise<void>) | undefined
 
 /** Every id this file inserts starts with this, so cleanup is one prefix and cannot touch seed rows. */
 const P = 'aptest_'
@@ -75,6 +78,8 @@ const insertedAttempts: string[] = []
 
 beforeAll(async () => {
   if (!DATABASE_URL) return
+  disposeDatabase = await isolatedDatabase()
+  await runSeed()
 
   // 1. Resolve or create Merchant A
   const found = await getMerchantByOwner(MERCHANT.id)
@@ -301,7 +306,7 @@ afterEach(async () => {
 })
 
 afterAll(async () => {
-  if (DATABASE_URL) {
+  if (disposeDatabase) {
     await db().delete(merchants).where(eq(merchants.id, MERCHANT_B_ID))
     await db().delete(users).where(eq(users.id, USER_B_ID))
     await db().delete(checkoutSessions).where(eq(checkoutSessions.id, sessionId))
@@ -309,6 +314,7 @@ afterAll(async () => {
     await db().delete(agents).where(eq(agents.id, agentId))
   }
   await closeDb()
+  if (disposeDatabase) await disposeDatabase()
 })
 
 describeWithDb('decideDispute against Postgres', () => {

@@ -23,6 +23,7 @@ import {
   mandates,
   merchants,
   orders,
+  runSeed,
   SEED_DEVICE_ID,
   SEED_WALLET_ID,
   users,
@@ -34,9 +35,11 @@ import {
   loadDisputeQueue,
   routerRuleId,
 } from './dispute-queue'
+import { isolatedDatabase } from '../../../packages/db/test/support/isolated-database'
 
 const DATABASE_URL = process.env['DATABASE_URL']
 const describeWithDb = DATABASE_URL ? describe : describe.skip
+let disposeDatabase: (() => Promise<void>) | undefined
 
 /** Every id this file inserts starts with this, so cleanup is one prefix and cannot touch seed rows. */
 const P = 'qtest_'
@@ -56,6 +59,8 @@ const insertedAttempts: string[] = []
 
 beforeAll(async () => {
   if (!DATABASE_URL) return
+  disposeDatabase = await isolatedDatabase()
+  await runSeed()
 
   await db()
     .insert(users)
@@ -205,7 +210,7 @@ afterEach(async () => {
 })
 
 afterAll(async () => {
-  if (DATABASE_URL) {
+  if (disposeDatabase) {
     await db().delete(checkoutSessions).where(eq(checkoutSessions.id, sessionId))
     await db().delete(mandates).where(eq(mandates.id, mandateId))
     await db().delete(agents).where(eq(agents.id, agentId))
@@ -213,6 +218,7 @@ afterAll(async () => {
     await db().delete(users).where(eq(users.id, USER_ID))
   }
   await closeDb()
+  if (disposeDatabase) await disposeDatabase()
 })
 
 describeWithDb('loadDisputeQueue', () => {
