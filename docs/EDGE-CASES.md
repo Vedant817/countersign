@@ -65,3 +65,13 @@ rows tagged to those routes.
   `audit_log` row claiming the money moved (`apps/web/lib/order-ops.test.ts`).
 - **§0 money discipline** — every amount out is `{ minor: "<decimal string>", currency }`; a float, an
   exponent or a negative minor is a 400 at the route (`apps/web/app/api/orders/[id]/refund/route.test.ts`).
+
+## 2 December 2026 (IST): recovery and actual sandbox money movement
+
+Wallet page and vault start/return/cancel tests cover internal, external, scheme-relative, backslash
+and repeated destinations, successful save, cancellation and retry errors. `app/agent/page.view.test.tsx`
+names no-wallet/no-device states; `tests/e2e/agent-chat.spec.ts` exercises Wallet -> Agent and browser
+signing. Existing ceremony refusal tests still require no signature/finalize on cancellation.
+EC-REF-1: `scripts/sandbox-post-purchase.ts` calls the production refund implementation for real
+USD 0.50 and validates independent refund/capture GETs. A saved-wallet authorize-only order was really
+voided and re-read. See `verification/sandbox-post-purchase.md` for IDs and storage/ledger limits.

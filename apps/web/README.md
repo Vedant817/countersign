@@ -58,3 +58,21 @@ Validation on 24 October 2026 (IST): 40 web tests, 2,536 repository tests, typec
 build, and secret scan passed. MCP Inspector 2.12.0 CLI listed all five tools against `next start`;
 HTTP initialization, catalog search, missing/forged bearer rejection, and a real Gate BLOCKED
 submission passed. No successful purchase or live PayPal transaction was exercised.
+
+# Buyer signing and Wallet recovery
+
+Signed-in buyers use `/agent` without an agent demo flag. Mandates are prepared on the server,
+confirmed with a passkey, and signed using this browser's non-extractable device key. A buyer without
+a wallet follows `/wallet?next=/agent`; Wallet validates the destination throughout the PayPal vault
+round trip. Cancellation and errors preserve a safe retry path. A successful save resumes the caller.
+
+`pnpm --filter @countersign/web test:e2e` uses Chromium's virtual platform authenticator. The agent
+flag is empty; Defender fixtures have `COUNTERSIGN_DEFENDER_DEMO=1` outside production, and the signing
+lab retains `SIGNING_LAB_ENABLED`. E2E output uses `.next-e2e` so the existing developer server and
+production build can retain their own `.next` output. Supply an explicit seeded test `DATABASE_URL`
+to share the same isolated database with the app and E2E helpers. Browser wallet placeholders are
+test data and never prove a real PayPal charge.
+
+The sandbox-only post-purchase script and its actual refund/void receipt are documented in
+`../../docs/verification/sandbox-post-purchase.md`. That package-level refund probe does not prove
+merchant HTTP routing, durable application persistence, or ledger release.

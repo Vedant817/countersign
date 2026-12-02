@@ -1,3 +1,14 @@
+## 2 December 2026 (IST): live provider acceptance remains rate-limited
+
+The full TypeScript suite and one focused retry hit HTTP 429 (Too Many Requests) in the existing
+`apps/web/lib/llm.test.ts` live completion check, after three provider attempts each. Restore provider
+quota/rate availability, then rerun with the configured environment. No test was skipped or weakened.
+A genuine sandbox dispute must still be opened by the sandbox buyer; agents cannot fabricate one.
+Configure `PAYPAL_WEBHOOK_ID` from the real registered sandbox webhook for verified webhook acceptance.
+The real refund and void are recorded in `docs/verification/sandbox-post-purchase.md`.
+
+---
+
 # HUMAN TODO — things only Vedant can do
 
 ## Resolved: local sandbox vault save and first saved-wallet charge (2 Dec 2026, IST)

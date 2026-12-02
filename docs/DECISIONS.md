@@ -1869,3 +1869,21 @@ observed against the sandbox — the routes are wired to the real client, not to
 **Reason:** The previous implementation accepted an optional `user_id` in the JSON body and fell back to the hardcoded string `'usr_local_visitor'`. This created an impersonation hole where any caller could compile an intent under any user ID, while anonymous callers were granted a fabricated visitor ID. In a production application, intent compilation must be bound to the authenticated buyer session.
 
 **Evidence:** `apps/web/app/api/intent/compile/route.ts` updated to check same-origin, enforce `requireBuyer()`, reject unknown fields including `user_id`, and compile under the session buyer's id; `apps/web/app/api/intent/compile/route.test.ts` added with 9 vitest cases (200 success with session buyer id and locale pass-through, 401 anonymous, 403 merchant, 400 when body includes `user_id`, 403 cross-origin, 403 opaque origin, 400 non-JSON body, 400 compiler error propagation). All repo gates passed clean.
+
+
+## D-063 - No-flag E2E requires buyer gate removal before plan commit 6
+
+**Date:** 2026-12-02 (IST).
+
+**Reason/evidence:** plan commit 5 removes the agent demo flag from E2E, but `/agent`,
+`prepareAgentSession`, `finalizeAgentSession`, and `/api/agent/run` still refused without it.
+Their gate removal is brought forward from commit 6 so commit 5 can actually test browser-held
+signing. Authentication, buyer/mandate/agent ownership, validation and signature verification remain;
+the legacy server-key route and signing lab remain gated. Defender fixtures gain a dedicated
+non-production `COUNTERSIGN_DEFENDER_DEMO` flag with legacy compatibility. Independent `.next-e2e`
+output avoids sharing a dev lock and survives production builds. Account E2E helpers now use browser
+prepare/passkey/sign/finalize rather than the legacy session route.
+
+The refund probe imports a real read-back capture into an in-memory verification store, avoiding
+fictitious signed checkout provenance in Postgres. Its real money result does not establish merchant
+HTTP, durable storage or ledger acceptance; see `verification/sandbox-post-purchase.md`.

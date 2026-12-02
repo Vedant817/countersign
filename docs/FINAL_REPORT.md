@@ -1,3 +1,65 @@
+# Sandbox refund/void and agent plan commits 4-5 - 2 December 2026 (IST)
+
+Branch `prod/real-users`, starting head `11529fd`. No main commit/merge/push or deployment.
+
+Real PayPal sandbox results, independently read back:
+
+- Refund `98765900T3226093N`: COMPLETED, USD 0.50, against capture `1RW83813UF1873306` on
+  order `7SD64558JU674115U`. Capture now PARTIALLY_REFUNDED.
+- New saved-wallet AUTHORIZE order `70S578725G915702Y`; authorization `6D441676V57765432`
+  initially CREATED for USD 1.00, then VOIDED. No capture on this order.
+- Probe exit 0, including a second read-only rerun from the saved sanitized receipt.
+
+The refund used the production `packages/orders.refund` implementation with real PayPal HTTP and
+an imported capture in an in-memory verification store. The previous smoke payment has no application
+checkout rows. The void used the real PayPal client and existing request-ID helper. These results
+prove actual sandbox movement, not the merchant HTTP route, durable DB/audit, signed Gate checkout,
+or void ledger release. Details and receipt: `verification/sandbox-post-purchase.md` and `.json`.
+
+Commit 4 (`4f40290`) adds validated Wallet next across sign-in, start, return, error and cancel, and
+names no-wallet/no-device states with explicit recovery actions. Commit 5 provisions mandates through
+browser-held keys and a Chromium virtual passkey with no enabled agent demo flag. Required buyer gate
+removal was brought forward (D-063); legacy server-key and lab gates remain, and Defender fixture
+labelling retains a separate non-production flag.
+
+Final browser check: **36 passed (1.6m), exit 0**. It used the explicit isolated migrated/seeded database,
+no model credentials, app port 3101 / signing port 8103, and separate `.next-e2e` output. App 3100 and
+signing 8100 were preserved. No mock PayPal response was introduced; test wallet placeholders retain
+their explicit E2E-only label and do not establish a real vaulted purchase. Browser checks include
+Wallet -> Agent, real prepare/passkey/sign/finalize, ALLOW/BLOCK, account isolation, merchant isolation,
+dispute decisions and lab signing. Earlier interrupted attempts were not acceptance results.
+
+Full checks load DATABASE_URL from `.env.local` without printing it; build sets NODE_ENV=production.
+Measured checks (local, not CI or deployed acceptance):
+
+| Check                               | Exit | Last output / result                                                                         |
+| ----------------------------------- | ---- | -------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`                    | 0    | `apps/web typecheck: Done`                                                                   |
+| `pnpm lint`                         | 0    | `18 problems (0 errors, 18 warnings)`; `money-discipline: clean (226 files across 15 roots)` |
+| `pnpm format:check`                 | 1    | `[warn] scripts/check-ids.mjs`; only the protected scratch file fails                        |
+| `pnpm test` with configured DB      | 1    | `Test Files 1 failed / 174 passed (175)`; `Tests 1 failed / 3430 passed (3431)`              |
+| Chromium E2E, no enabled agent flag | 0    | `36 passed (1.6m)`                                                                           |
+| `pnpm secret-scan`                  | 0    | `no leaks found`                                                                             |
+| `NODE_ENV=production pnpm build`    | 0    | `apps/web build: Done`                                                                       |
+
+The sole full-suite failure is `lib/llm.test.ts`, the real configured-provider completion smoke check:
+`AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests`.
+The focused retry also failed with 429. No new skip/only, fixture response or relaxed assertion was
+introduced. This is **not** a green full-suite acceptance claim; provider availability remains a human
+follow-up in `HUMAN_TODO.md`. `PAYPAL_WEBHOOK_ID` was checked for presence only and is absent.
+
+Earlier browser attempts exposed the old Next lock, a duplicate link locator, development provider
+configuration and a build removing nested E2E output. The final 36-test pass uses independent output,
+an isolated database and deterministic scripted turns. Source checks exclude that generated output
+in the same way they exclude `.next`. No protected scratch file was edited.
+
+Raw check logs remain outside the repository in the local temporary directory as `cs-final-*.log`.
+Only sanitized output is reproduced here. Local Node is v22.23.3; repository engines request >=24.
+The working branch is pushed for review with the two reported gate failures; nothing is merged into
+main and no CI, public deployment, real dispute or verified webhook acceptance is claimed.
+
+---
+
 # Real saved-wallet sandbox payment — 2 December 2026 (IST)
 
 Branch: `prod/real-users`, starting head `13973f8`. This section supersedes the earlier blocked

@@ -1,3 +1,17 @@
+## 2 December 2026 (IST): real refund/void and agent plan commits 4-5
+
+`e5989b0`: production refund function -> real USD 0.50 sandbox refund `98765900T3226093N`, COMPLETED;
+capture `1RW83813UF1873306` PARTIALLY_REFUNDED. Fresh authorize-only order `70S578725G915702Y`,
+authorization `6D441676V57765432`, VOIDED after independent GET. The sanitized receipt and explicit
+verification-store / direct-client void limitations are in `verification/sandbox-post-purchase.md`.
+
+`4f40290`: validated Wallet next across login/start/return/cancel, named no-wallet/no-device states,
+enrol action, and browser-signing copy; 31 focused tests pass. `a1417b3` (commit 5) moves the necessary buyer
+gate removal forward (D-063), migrates account E2E to browser signing and separates Defender fixtures.
+Final Chromium: 36 passed, exit 0. Full suite: 3430 passed, 1 live-provider 429 failure.
+Full measured gates and outstanding external blockers are in `FINAL_REPORT.md`. All work remains on
+`prod/real-users`; main and the protected scratch paths stay untouched.
+
 # PROGRESS — Countersign work packages
 
 ## 2 December 2026 (IST): real saved-wallet sandbox capture — verified locally
