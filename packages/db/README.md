@@ -258,7 +258,7 @@ pnpm db:migrate                                  # applies them; re-running is a
 ## Seed
 
 Idempotency is **structural**: every write is an `onConflictDoUpdate` against a stable natural key
-(`users.id`, `products.sku`, `wallet_caps.wallet_id`, `paypal_wallets.id`). Nothing calls `newId()` or
+(`users.id`, `merchants.owner_user_id`, `products.sku`). Nothing calls `newId()` or
 reads a clock for an identity, because a seed that mints fresh ids can never be idempotent.
 
 The 24 products contain exactly what AT-M2.2 asks for, and the composition is asserted in
@@ -271,26 +271,12 @@ The 24 products contain exactly what AT-M2.2 asks for, and the composition is as
 - **2 with `stock = 1`** — `NW-014`, `NW-019` (EC-STOCK-3's last-unit race).
 - **1 JPY item** — `NW-021` (EC-FX-3).
 - **1 digital item** — `NW-024`, which D17 captures up front instead of authorising.
-- A `$50.00` **DAY wallet cap** for Asha, deliberately different from a mandate cap so the demo can show
-  Gate check 8 passing while check 9 blocks.
 
-**Not seeded, by design:** `l1_credentials`, `mandates`, `budget_accounts`, `budget_entries`,
-`attempts`, `orders`, `disputes`. Those need real key material and real signatures; a seeded
-`l2_serialized` would be a fabricated signed artefact inside the evidence chain. They appear when the
-buyer actually enrols (S-02) and signs (S-04).
+**Not seeded:** devices, wallets, wallet caps, L1 credentials, mandates, budgets, attempts, orders and disputes. Buyers enrol their device and save a wallet through the real PayPal vault flow. No wallet exists before that flow; the UI shows its no-wallet state.
 
-**One thing a human must do:** the seed creates Asha's wallet row with a placeholder vault token
-(`SEED_PLACEHOLDER_VAULT_TOKEN`) so `wallet_caps` has something to reference. After S-02 onboarding,
-WP-07 must update that row **in place** rather than insert a second wallet:
+The store row has a deterministic id derived from the merchant owner's stable user id. Only an explicit PAYPAL_MERCHANT_ID populates its PayPal payee field; MERCHANT_ID identifies the local store. Browser tests seed the same store before exercising it and fail when it is missing.
 
-```sql
-UPDATE paypal_wallets SET payment_token_id = $1 WHERE id = 'wal_423456789ABCDEFGHJKMNPQRST';
-```
-
-Inserting a fresh wallet would leave the cap on the placeholder and the wallet-level limit would
-silently stop applying.
-
----
+Live DB test files create separately named, migrated disposable databases using the configured server. Cleanup drops only the database created by that file; the role requires CREATEDB. Global queue ordering is asserted inside that owned database, independently of operator rows or other test files.
 
 ## Tests
 

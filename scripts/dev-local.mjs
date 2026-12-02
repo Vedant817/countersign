@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { NORTHWIND_MERCHANT_ID } from '../packages/db/src/seed/personas.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const localDatabase = new URL('postgres://127.0.0.1:5432/countersign')
@@ -118,15 +119,13 @@ const environment = {
   // the 404 EC-DSP-9 asks for. A launcher that starts a page it knows cannot serve is worse than one
   // that refuses.
   PUBLIC_BASE_URL: `http://localhost:${webPort}`,
-  // The merchant the local lab sells as, signed into every checkout JWT. Required with no default
-  // (`apps/web/lib/merchant.ts`): a defaulted merchant name is a fabricated value inside a signature.
-  // `PAYPAL_MERCHANT_ID` is not forced the way this is: it is the operator's PayPal account, and
-  // `MERCHANT_ID` above already resolved it (falling back to `mrc_northwind`). Overwriting it here with
-  // a literal is what made the launcher send a non-PayPal id as the payee, which PayPal rejects with
-  // `INVALID_STRING_LENGTH`.
-  MERCHANT_ID: localEnv.PAYPAL_MERCHANT_ID?.trim() || 'mrc_northwind',
-  MERCHANT_NAME: 'Northwind Outfitters',
-  MERCHANT_WEBSITE: 'https://northwind.countersign.test',
+  MERCHANT_ID:
+    localEnv.MERCHANT_ID?.trim() || process.env.MERCHANT_ID?.trim() || NORTHWIND_MERCHANT_ID,
+  MERCHANT_NAME: localEnv.MERCHANT_NAME || process.env.MERCHANT_NAME || 'Northwind Outfitters',
+  MERCHANT_WEBSITE:
+    localEnv.MERCHANT_WEBSITE ||
+    process.env.MERCHANT_WEBSITE ||
+    'https://northwind.countersign.test',
   VI_SERVICE_URL: `http://127.0.0.1:${viPort}`,
   VI_SERVICE_TOKEN: secretOr('VI_SERVICE_TOKEN', () => randomBytes(32).toString('hex')),
   VI_KEK: secretOr('VI_KEK', () => randomBytes(32).toString('base64')),
@@ -225,10 +224,14 @@ async function main() {
     requireFreePort(webPort, 'COUNTERSIGN_WEB_PORT'),
     requireFreePort(viPort, 'COUNTERSIGN_VI_PORT'),
   ])
-  console.info('Starting the local authorization lab. PayPal payments are disabled.')
+  console.info(
+    environment.PAYPAL_CLIENT_ID?.trim() && environment.PAYPAL_CLIENT_SECRET?.trim()
+      ? 'Starting local services. PayPal sandbox credentials are configured; payments require a real saved wallet.'
+      : 'Starting local services. PayPal credentials are missing; payments are unavailable.',
+  )
   await completion(launch('docker', ['compose', 'up', '-d', '--wait', 'db']))
   await completion(launch('pnpm', ['db:migrate']))
-  if (process.argv.includes('--seed')) await completion(launch('pnpm', ['db:seed']))
+  await completion(launch('pnpm', ['db:seed']))
 
   const vi = launch('uv', [
     'run',

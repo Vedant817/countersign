@@ -52,9 +52,9 @@ import {
   SEED_PERSONAS,
   SEED_WALLET_ID,
 } from '../src/seed/personas'
-import { SEED_WALLET_CAP, renderSummary, runSeed } from '../src/seed/run'
+import { renderSummary, runSeed } from '../src/seed/run'
 import { closeDb, db, type Tx } from '../src/client'
-import { merchants, users } from '../src/schema'
+import { devices, merchants, paypalWallets, users, walletCaps } from '../src/schema'
 import { verifyPassword } from '../src/password'
 import { isolatedDatabase } from './support/isolated-database'
 
@@ -170,12 +170,12 @@ describe('AT-M2.2 seed composition', () => {
     }
   })
 
-  it('renders a summary that warns about the placeholder wallet and the un-seeded mandates', () => {
+  it('renders a summary that explains the required real enrolment flow', () => {
     const summary = renderSummary({
       users: 3,
-      devices: 1,
-      wallets: 1,
-      walletCaps: 1,
+      devices: 0,
+      wallets: 0,
+      walletCaps: 0,
       products: 24,
       currencies: catalogCurrencies(),
       injections: 3,
@@ -185,15 +185,16 @@ describe('AT-M2.2 seed composition', () => {
       buyerPasswordSet: false,
     })
     expect(summary).toContain('idempotent')
-    expect(summary).toContain(SEED_WALLET_ID)
-    expect(summary).toContain('placehold')
+    expect(summary).toContain('No devices, wallets, wallet caps or mandates are seeded.')
     expect(summary).toMatch(/mandates/)
   })
 
-  it('has exactly one currency cap per wallet, in minor units', () => {
-    expect(SEED_WALLET_CAP.period).toBe('DAY')
-    expect(SEED_WALLET_CAP.capMinor).toBe(5000n)
-    expect(SEED_WALLET_CAP.currency).toBe('USD')
+  it.runIf(hasDatabase)('seeding twice creates no device, wallet or wallet cap', async () => {
+    await runSeed()
+    await runSeed()
+    expect(await db().select().from(devices)).toEqual([])
+    expect(await db().select().from(paypalWallets)).toEqual([])
+    expect(await db().select().from(walletCaps)).toEqual([])
   })
 })
 

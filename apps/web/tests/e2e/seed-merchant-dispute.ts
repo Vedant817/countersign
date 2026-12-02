@@ -15,7 +15,6 @@ import {
   BUYER,
   checkoutAttempts,
   checkoutSessions,
-  createMerchant,
   db,
   devices,
   disputeActions,
@@ -60,14 +59,7 @@ export async function resolveMerchantId(): Promise<string> {
     cachedMerchantId = found.value.id
     return cachedMerchantId
   }
-  const fallbackId = `mer_${MERCHANT.id.replace(/^usr_/, '')}`
-  const created = await createMerchant({
-    id: fallbackId,
-    ownerUserId: MERCHANT.id,
-    displayName: MERCHANT.displayName,
-  })
-  cachedMerchantId = created.ok ? created.value.id : fallbackId
-  return cachedMerchantId
+  throw new Error('Seeded merchant is missing; run the E2E seed step before tests')
 }
 
 export async function ensureSeedPrerequisites(): Promise<void> {
@@ -175,7 +167,7 @@ export async function seedDispute(state: Seed['state']): Promise<Seed> {
       idempotency_key: `idem-e2e-${suffix}`,
       amount_minor: 4_800n,
       currency: 'USD',
-      payee: 'payee-test',
+      payee: merchantId,
     })
 
   await db()

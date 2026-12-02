@@ -26,8 +26,7 @@
  * No devices, agents, wallets, L1s, mandates or budget accounts. Those are created by the real flows
  * (S-02 onboarding, S-04 mandate signing) with **real key material and real signatures**, and a seed
  * that fabricated an `l2_serialized` would be a fake signed artefact sitting in the evidence chain —
- * the single worst thing this codebase could contain. `SEED_WALLET_ID` below exists only so the wallet
- * cap has a row to hang off; see the note there.
+ * the single worst thing this codebase could contain. Payment credentials are never seeded.
  */
 import type { DeviceId, UserId, WalletId } from '@countersign/core'
 
@@ -39,7 +38,6 @@ export const PERSONAS = ['BUYER', 'MERCHANT', 'JUDGE'] as const
 export type Persona = (typeof PERSONAS)[number]
 
 /** PayPal's Northwind sandbox merchant account (§10.1). `orders.payee` and `checkout_sessions.merchant_id`. */
-export const NORTHWIND_MERCHANT_ID = 'MERCHANT_NORTHWIND'
 
 export interface PersonaSeed {
   /** Stable, so the seed is idempotent. */
@@ -81,38 +79,8 @@ export const JUDGE: PersonaSeed = {
 /** Seeded in this order so the summary reads buyer → merchant → judge. */
 export const SEED_PERSONAS: readonly PersonaSeed[] = [BUYER, MERCHANT, JUDGE]
 
-/**
- * The placeholder wallet row for Asha, so `wallet_caps` has a foreign key to point at.
- *
- * ### Why a placeholder exists at all
- *
- * `wallet_caps.wallet_id` references `paypal_wallets.id`, and a wallet cannot exist before S-02 saves
- * a real PayPal payment token. Seeding a placeholder lets `pnpm db:seed` deliver the wallet caps the
- * spec asks for on a fresh database, so Gate check 9 / EC-MA-1 has something to enforce from the
- * first run.
- *
- * ### Why it is safe
- *
- * `payment_token_id` is `SEED_PLACEHOLDER_VAULT_TOKEN`, which is not a PayPal id. Any order create with
- * it fails at PayPal — correctly, because the wallet has not been enrolled. The row is *not* a claim
- * that a vault exists.
- *
- * **After onboarding (S-02), WP-07 must update this row in place** rather than insert a second wallet:
- * `update paypal_wallets set payment_token_id = $1 where id = SEED_WALLET_ID`. Inserting a fresh wallet
- * would leave the wallet cap attached to the placeholder, and the wallet-level limit would silently
- * stop applying to the wallet Asha actually uses. `seed/run.ts` prints this warning.
- */
+/** Stable identifiers reserved for test prerequisites; the development seed never inserts these rows. */
 export const SEED_WALLET_ID = 'wal_423456789ABCDEFGHJKMNPQRST' as WalletId
-export const SEED_PLACEHOLDER_VAULT_TOKEN = 'SEED_PLACEHOLDER_VAULT_TOKEN'
-export const SEED_PLACEHOLDER_PAYER_ID = 'SEED_PLACEHOLDER_PAYER_ID'
-
-/**
- * Asha's device row, seeded so the settings screen (S-02) has something to show before enrolment.
- *
- * `public_jwk` is a **labelled placeholder**, not a key: a fabricated JWK would be a fake key in a
- * table whose entire purpose is proving which key signed what. WP-05 must replace it with a real
- * WebCrypto key pair during enrolment. It is exported so WP-05 can find the row to replace.
- */
 export const SEED_DEVICE_ID = 'dev_523456789ABCDEFGHJKMNPQRST' as DeviceId
-export const SEED_DEVICE_JKT = 'SEED_PLACEHOLDER_JKT'
-export const SEED_DEVICE_LABEL = "Asha's laptop"
+
+export const NORTHWIND_MERCHANT_ID = `mer_${MERCHANT.id.replace(/^usr_/, '')}`

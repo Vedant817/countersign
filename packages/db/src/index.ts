@@ -44,12 +44,9 @@ export {
   NORTHWIND_MERCHANT_ID,
   PERSONAS,
   SEED_DEVICE_ID,
-  SEED_DEVICE_JKT,
   SEED_PERSONAS,
-  SEED_PLACEHOLDER_PAYER_ID,
-  SEED_PLACEHOLDER_VAULT_TOKEN,
   SEED_WALLET_ID,
   type Persona,
   type PersonaSeed,
 } from './seed/personas'
-export { SEED_WALLET_CAP, renderSummary, runSeed, type SeedSummary } from './seed/run'
+export { renderSummary, runSeed, type SeedSummary } from './seed/run'

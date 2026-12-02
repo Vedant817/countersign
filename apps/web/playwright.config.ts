@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 import { generateKeyPairSync, randomBytes } from 'node:crypto'
+import { NORTHWIND_MERCHANT_ID } from '@countersign/db'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -46,6 +47,7 @@ localDatabase.username = 'countersign'
 localDatabase.password = 'countersign'
 
 export default defineConfig({
+  globalSetup: './tests/e2e/global-setup.ts',
   testDir: './tests/e2e',
   fullyParallel: false,
   workers: 1,
@@ -91,7 +93,10 @@ export default defineConfig({
         PUBLIC_BASE_URL: `http://localhost:${webPort}`,
         COUNTERSIGN_E2E: '1',
         DATABASE_URL: process.env['DATABASE_URL'] ?? localDatabase.href,
-        MERCHANT_ID: 'mrc_northwind',
+        MERCHANT_ID: NORTHWIND_MERCHANT_ID,
+        PAYPAL_MERCHANT_ID: NORTHWIND_MERCHANT_ID,
+        PAYPAL_CLIENT_ID: '',
+        PAYPAL_CLIENT_SECRET: '',
         MERCHANT_NAME: 'Northwind Outfitters',
         MERCHANT_WEBSITE: 'https://northwind.countersign.test',
         VI_SERVICE_URL: `http://127.0.0.1:${viPort}`,
