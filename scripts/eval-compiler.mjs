@@ -25,7 +25,17 @@
  *
  * Exits non-zero if any case produced the wrong outcome shape, so it can gate a release.
  */
-const BASE = process.env['COUNTERSIGN_BASE_URL'] ?? 'http://127.0.0.1:3000'
+import { readFileSync } from 'node:fs'
+
+const BASE = process.env['COUNTERSIGN_BASE_URL'] ?? 'http://localhost:3100'
+const cookieFile = process.env['COUNTERSIGN_BUYER_COOKIE_FILE']
+if (!cookieFile)
+  throw new Error(
+    'A real signed-in buyer Cookie header file is required; see docs/HUMAN_TODO.md: Compiler evaluation with a buyer session',
+  )
+const buyerCookie = readFileSync(cookieFile, 'utf8').trim()
+if (!buyerCookie || /[\r\n]/.test(buyerCookie))
+  throw new Error('The buyer Cookie header file must contain a single header value')
 const ENDPOINT = `${BASE}/api/intent/compile`
 
 /**
@@ -141,6 +151,8 @@ async function runOne(testCase) {
   const response = await fetch(ENDPOINT, {
     method: 'POST',
     headers: {
+      cookie: buyerCookie,
+      origin: new URL(BASE).origin,
       'content-type': 'application/json',
       /*
        * `connection: close`, because keep-alive is what produced the truncations.
@@ -169,6 +181,9 @@ async function runOne(testCase) {
       code = JSON.parse(text)?.error?.code ?? code
     } catch {
       // A non-JSON error body is still an answer; the status is the code we have.
+    }
+    if ([401, 403, 429].includes(response.status) || response.status >= 500) {
+      return { outcome: 'error', code, maxCap: null, harnessFailure: true }
     }
     return { outcome: 'refuse', code, maxCap: null }
   }

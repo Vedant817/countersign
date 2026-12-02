@@ -302,7 +302,7 @@ export async function prepareAgentSession(
     {
       id: agentId,
       user_id: userId,
-      name: 'Countersign demo agent',
+      name: 'Countersign shopping agent',
       public_jwk: minted.value.public_jwk as never,
       kid: minted.value.kid,
     },

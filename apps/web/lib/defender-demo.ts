@@ -32,7 +32,7 @@ import 'server-only'
  * attribute record the API would need — the same stand-in `test/router.test.ts` uses.
  */
 
-import { formatMoney, money, systemClock, type Clock } from '@countersign/core'
+import { csError, formatMoney, money, systemClock, type Clock } from '@countersign/core'
 import {
   buildDisputeContext,
   checkCitations,
@@ -138,6 +138,7 @@ const fixturePacketId = (tag: string): string => `pkt_${(tag + '0'.repeat(26)).s
 
 /** Which case a `/v/pkt_…` URL names, or `null` when the id is not one of the demo fixtures. */
 export function demoCaseForPacketId(packetId: string): DefenderCaseId | null {
+  if (process.env.NODE_ENV === 'production') return null
   if (packetId === fixturePacketId('F1RSTCASE1')) return 'unauthorised'
   if (packetId === fixturePacketId('AGNTFXT01')) return 'agent-fault'
   return null
@@ -630,6 +631,8 @@ export async function renderDefenderCase(
   id: DefenderCaseId,
   publicBaseUrl: string,
 ): Promise<RenderedCase> {
+  if (process.env.NODE_ENV === 'production')
+    throw csError('CS_NOT_FOUND', 'Defender fixtures are unavailable in production')
   const nowSec = systemClock.nowSec()
   const key = cacheKey(id, publicBaseUrl)
   const cached = cachedCase(key, nowSec)
@@ -874,6 +877,8 @@ export async function demoVerifierRows(
   dispute: Record<string, unknown>
   bundle: EvidenceBundle
 } | null> {
+  if (process.env.NODE_ENV === 'production')
+    throw csError('CS_NOT_FOUND', 'Defender fixtures are unavailable in production')
   const caseId = demoCaseForPacketId(packetId)
   if (caseId === null) return null
   // Rendering is idempotent and cached; awaiting it here guarantees the rows exist even when a judge

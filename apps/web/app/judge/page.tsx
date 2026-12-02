@@ -59,19 +59,18 @@ export default function JudgePage() {
         aria-labelledby="readiness-title"
       >
         <h2 id="readiness-title" className="text-xl font-semibold">
-          What still needs a complete sandbox integration
+          Sandbox acceptance checks
         </h2>
         <ul className="mt-4 list-disc space-y-3 pl-5 text-ink-soft">
           <li>
-            A purchase linked to a buyer’s real sandbox wallet. Today the Gate creates a real
-            sandbox order (no payment source) and re-reads it from PayPal; capture needs a vaulted
-            buyer.
+            Sign in as a buyer, save a real sandbox wallet, approve a mandate and verify the
+            resulting purchase against PayPal.
           </li>
           <li>Persisted permission and budget checks connected to order creation.</li>
           <li>
             Merchant order operations, webhooks and chargebacks, and an evidence workspace connected
-            to actual sandbox disputes. The dispute screens run on fixtures; the pipeline is
-            production code.
+            to actual sandbox disputes. The merchant dispute workspace reads stored disputes and
+            webhook data.
           </li>
           <li>
             An automated scenario runner for purchase, blocked deviation, dispute evidence and

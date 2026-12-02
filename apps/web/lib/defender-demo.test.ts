@@ -14,7 +14,7 @@
  */
 import { createHash } from 'node:crypto'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { LanguageModel as AiLanguageModel } from 'ai'
 
 import {
@@ -30,6 +30,7 @@ import {
   DEMO_PACKET_IDS,
   defenderDraftPort,
   demoCasePdf,
+  demoCaseForPacketId,
   demoCases,
   demoVerifierRows,
 } from './defender-demo'
@@ -219,4 +220,21 @@ describe('the drafter model adapter', () => {
     // Not "eventually": a deadline that fires in the next hour is not a deadline for a page request.
     expect(elapsedMs).toBeLessThan(2_000)
   })
+})
+
+it('fails closed at every fixture reader in production even with the flag enabled', async () => {
+  vi.stubEnv('NODE_ENV', 'production')
+  vi.stubEnv('COUNTERSIGN_DEFENDER_FIXTURES', '1')
+  try {
+    expect(demoCaseForPacketId(DEMO_PACKET_IDS.unauthorised)).toBeNull()
+    await expect(demoCases(PUBLIC_BASE_URL)).rejects.toMatchObject({ code: 'CS_NOT_FOUND' })
+    await expect(demoCasePdf('unauthorised', PUBLIC_BASE_URL)).rejects.toMatchObject({
+      code: 'CS_NOT_FOUND',
+    })
+    await expect(
+      demoVerifierRows(DEMO_PACKET_IDS.unauthorised, PUBLIC_BASE_URL),
+    ).rejects.toMatchObject({ code: 'CS_NOT_FOUND' })
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })
