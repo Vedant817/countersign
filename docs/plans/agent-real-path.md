@@ -1,6 +1,7 @@
 # Plan — the agent checkout on the real-buyer path
 
-Status: proposed, 15 November 2026. Branch: `prod/real-users`, base `e394cbb`.
+Status: commits 1–7 implemented; server-side passkey verification added explicitly on 2 December 2026.
+The analysis below records the original 15 November 2026 snapshot; paths and line numbers are historical. Branch: `prod/real-users`, base `e394cbb`.
 Scope: `e` — a signed-in buyer with **no demo flags** must be able to create an L2 mandate in the
 browser, run the agent, and reach a real PayPal order. Read-only analysis; no code changes in this
 commit.

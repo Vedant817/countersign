@@ -25,7 +25,7 @@
  * route is rendered as a turn-level error, because a demo that silently stops is worse than one that says
  * why.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { formatMoney, isCurrency, money, type UserId } from '@countersign/core'
 import { deviceKeyExists } from '@/lib/browser-keystore'

@@ -9,8 +9,7 @@ import 'server-only'
  *
  * It lives in its own module so code that never mints a demo key can still thumbprint a device key
  * (`agent-session.ts` resolves the buyer's device row by the thumbprint the browser reports), while
- * The retired server-key helper stays the single place that generates server-held keys. The retired server-key helper
- * re-exports this function, so its existing importers are unaffected.
+ * Browser keys are thumbprinted here; the server never creates a buyer device private key.
  */
 import { bytesToBase64Url } from './base64url'
 

@@ -7,7 +7,7 @@
  * docker compose up -d db
  * pnpm db:migrate && pnpm db:seed
  * uv run --project apps/vi uvicorn vi_service.main:app --app-dir apps/vi/src --port 8000   # terminal 2
- * retired agent demo flag=1 pnpm --filter @countersign/web dev                              # terminal 3
+ * pnpm --filter @countersign/web dev                              # terminal 3
  * pnpm tsx scripts/agent-acceptance.mts
  * ```
  *
@@ -184,9 +184,7 @@ async function main(): Promise<void> {
 
   const status = await fetch(`${BASE}/status`).catch(() => null)
   if (status === null) {
-    throw new Error(
-      `${BASE} is not reachable. Start the web app with retired agent demo flag=1 first.`,
-    )
+    throw new Error(`${BASE} is not reachable. Start the web app with first.`)
   }
 
   /* --- Scenario 0: the literal acceptance sentence, at its literal cap --------------------------- */

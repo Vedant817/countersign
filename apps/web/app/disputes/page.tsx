@@ -7,7 +7,7 @@
  * pipeline, with a SIMULATED banner. That was honest about the fixtures and wrong for a merchant, who
  * would read the same layout as "these are my disputes". So the branches are now explicit:
  *
- *  - `retired agent demo flag=1` **and** `NODE_ENV !== 'production'` → `demo-view.tsx` (unchanged).
+ *  - `COUNTERSIGN_DEFENDER_FIXTURES=1` **and** `NODE_ENV !== 'production'` → `demo-view.tsx` (unchanged).
  *  - otherwise → {@link loadDisputeQueue}, which returns **only rows in `disputes`**.
  *
  * In the second branch an empty table is the expected state on a fresh deployment, and it is rendered as

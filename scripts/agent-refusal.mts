@@ -2,7 +2,7 @@
  * P0-6 acceptance (c) — the agent refusal rate over the 30-case corpus, measured against the live stack.
  *
  * ```sh
- * retired agent demo flag=1 pnpm dev:local          # terminals
+ * pnpm dev:local          # terminals
  * pnpm tsx scripts/agent-refusal.mts               # 30 cases × 2 behaviours
  * pnpm tsx scripts/agent-refusal.mts --cases 5     # a smoke run
  * ```

@@ -29,9 +29,10 @@ COUNTERSIGN_DEFENDER_FIXTURES=1 DEMO_MODE=1 \
   pnpm dev:local
 ```
 
-`COUNTERSIGN_DEFENDER_FIXTURES=1` (plus a non-production `NODE_ENV`) is what enables the agent demo, the signing
-lab and the dispute fixtures: they mint sample identities and spend a demo mandate, so a deployed
-application must not serve them. The web app is then on <http://localhost:3210> and the verifiable-intent
+`COUNTERSIGN_DEFENDER_FIXTURES=1` enables development Defender fixtures and is ignored in production.
+Buyer agent paths require sign-in, ownership and a browser-held device key. The separate signing lab
+requires `SIGNING_LAB_ENABLED=true` outside production.
+The web app is then on <http://localhost:3210> and the verifiable-intent
 service on <http://localhost:8010>. Port 8000 is left alone by default because other projects use it.
 
 ### Judge quick start
