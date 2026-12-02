@@ -3,6 +3,8 @@
 
 node_modules
 .next
+# Generated output of the independently running E2E Next server, like .next above.
+.next-e2e
 dist
 build
 coverage
