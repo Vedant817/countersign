@@ -79,3 +79,10 @@ voided and re-read. See `verification/sandbox-post-purchase.md` for IDs and stor
 ### Server-verified buyer step-up (2 December 2026, IST)
 
 D4 / §8.5 / EC-FAM-1: `apps/web/lib/webauthn-server.live.test.ts` verifies enrollment and real ES256 assertions; wrong origin, rpId, challenge, credential, signature or UV refuses. Expiry, absent proofs, cross-mandate scopes, stale signCount, concurrent replay and counterless passkeys are covered against PostgreSQL. The finalize boundary requires proof, and pending-session tests assert a rejected step-up reaches neither vi nor mandate writes. WebAuthn HTTP boundary tests cover anonymous/non-buyer refusal and cookie ownership.
+
+## 2 December 2026 (IST): real-user isolation and fixture boundaries
+
+- Seed without a saved wallet/device: packages/db/test/seed.test.ts asserts that two seed runs leave devices, wallets and wallet caps empty; buyer UI retains its no-wallet state.
+- Production Defender fixture reads: apps/web/lib/defender-demo.test.ts checks production denial with the fixture flag enabled, including cached PDF and verifier-row readers; fixture packet selection returns null. Existing dispute-queue tests check the production flag boundary. Real queues continue to read stored disputes and packets.
+- Global assessment queue contamination: packages/db/test/repos.defender-queue.live.test.ts owns a migrated disposable database, reseeds candidates before each test and asserts exact ordering and pagination. Other DB files own separate databases; cleanup cannot sweep operator or sibling-suite rows.
+- Missing E2E merchant: tests/e2e/global-setup.ts seeds its store before tests; seed-merchant-dispute.ts throws when that store is absent, never inventing a fallback id.

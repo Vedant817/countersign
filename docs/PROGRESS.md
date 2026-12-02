@@ -1,3 +1,11 @@
+## 2 December 2026 (IST): priority f part 1 — real-user cleanup
+
+On prod/real-users: merchant/store identity is seeded deterministically and shared with browser setup; no fallback merchant, seed device, wallet token or wallet cap is created. Local startup always seeds and reports actual PayPal credential presence. Production fixture renderers/readers and packet selection fail closed. Real queues retain stored webhook/dispute data. Compiler eval accepts an actual buyer session from a local file, while legacy agent eval CLIs stop for the documented browser approval step.
+
+Live DB suites own independently named migrated databases; queue candidates are reset per case, and lock tests seed their own mandate instead of passing on an empty DB. CI file serialization is removed. Final Node 24 DB suite passes twice consecutively in parallel: 15 files / 134 tests, exits 0/0. Full suite: 3461 pass, one configured-provider HTTP 429 failure (also reproduced in a focused retry); no other failures. Browser: 36/36 pass, exit 0. Typecheck, lint, secret scan and production build pass. Full format check fails only on the protected untracked scripts/check-ids.mjs; no exclusion or scratch edit was made. FINAL_REPORT.md contains actual tails and the Docker outage/recovery history. The 429-hit remaining-source inventory is verification/real-user-path-grep.md. Human-only eval steps are at the top of HUMAN_TODO.md.
+
+Main stays frozen at eb05a31; no deployment, new payment result or CI acceptance is inferred from local checks.
+
 ## 2 December 2026 (IST): real refund/void and agent plan commits 4-5
 
 `e5989b0`: production refund function -> real USD 0.50 sandbox refund `98765900T3226093N`, COMPLETED;

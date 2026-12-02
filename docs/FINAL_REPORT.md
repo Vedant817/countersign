@@ -1,3 +1,170 @@
+# Real-user cleanup, priority f part 1 — 2 December 2026 (IST)
+
+Scope: prod/real-users only. Local/remote main were checked at frozen eb05a31. No deployment or new PayPal payment is claimed by this task. Protected untracked scratch paths were left untouched.
+
+Implemented deterministic seeded merchant/store identity, E2E seeding with no fallback merchant, removal of seed device/wallet/cap placeholders, an accurate local PayPal configuration message, production Defender reader/selector refusal, authenticated compiler-eval input and explicit human approval prerequisites for retired agent CLIs. Tests own separately named migrated databases; queue tests independently seed each case, and mandate lock tests now create an owned mandate rather than returning early on an empty DB. CI file serialization is removed. Test emission is excluded from the package build while typecheck and tests retain it.
+
+The development seed never derives a PayPal account from a store id. E2E alone maps its seeded store id into its test payee field, with PayPal credentials empty, to test quote/signing persistence without simulating any PayPal response. No shared core types changed.
+
+## Verification
+
+Final supported-runtime checks use Node 24.13.1 where noted. Earlier Node 22 checks are superseded by the supported-runtime checks. DATABASE_URL and provider configuration were read from .env.local without printing values. All database tests ran. No tests were skipped, deleted or assertions weakened to obtain acceptance; the initial missing-seed-prerequisite failures were repaired explicitly in owned test databases.
+
+- Typecheck: exit 0 (Node 24).
+- Lint: exit 0, 18 existing warnings; money discipline clean.
+- Format check: exit 1 only for the explicitly protected, untracked scripts/check-ids.mjs. No formatter exclusion was added; all task-owned files are formatted.
+- Full suite after Docker recovery: 177 files pass, 1 fails; 3461 tests pass, only the configured live completion fails with provider HTTP 429. Exit 1. A focused llm.test.ts retry also fails with 429 (7 pass, 1 fails). No provider acceptance is claimed.
+- Parallel DB suite: 15 files / 134 tests pass twice consecutively on Node 24, exits 0/0; no fileParallelism=false. The strengthened lock test is included.
+- Browser: 36/36 Chromium tests pass after Docker recovery, exit 0 (Node 24; ports 3100/8100; owned disposable database).
+- Secret scan: exit 0, no leaks (final scan details below).
+- NODE_ENV=production pnpm build: exit 0 on Node 24.
+
+Docker stopped responding during an additional supported-runtime run. Graceful Desktop restart timed out; only Docker processes started by this run were stopped, its Docker WSL distribution was restarted, and compose health was restored. Those interrupted DB/full-suite results are not acceptance results. An earlier 36/36 browser run ended with wrapper teardown exit 13 during that outage; the final browser rerun below supersedes it. Interrupted disposable test databases may remain on the local server; none was blindly swept. A signature-restricted cleanup found zero old dsp*live*\* dispute rows in the application database.
+
+The compiler evaluator's missing-session prerequisite was exercised: exit 1 with the expected instruction before making any HTTP request. An authenticated live compiler-eval corpus and newly browser-approved agent acceptance/refusal runs remain the exact human steps at the top of HUMAN_TODO.md. No new eval score is published.
+
+## Actual terminal tails
+
+### pnpm typecheck
+
+```text
+apps/worker typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/web typecheck: Done
+apps/worker typecheck: Done
+EXIT_CODE=0
+```
+
+### pnpm lint
+
+```text
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 18 problems (0 errors, 18 warnings)
+
+money-discipline: clean (227 files across 15 roots)
+EXIT_CODE=0
+```
+
+### pnpm format:check
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+EXIT_CODE=1
+```
+
+### pnpm test (recovered)
+
+```text
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 177 passed (178)
+      Tests  1 failed | 3461 passed (3462)
+   Start at  23:47:08
+   Duration  102.82s (import 56%, tests 34%, transform 10%, worker 1%)
+
+  Transform  |orchestrator| transforming modules took 5.70s · 26% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+
+  Transform  |orders| transforming modules took 5.49s · 26% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+
+[ELIFECYCLE] Test failed. See above for more details.
+EXIT_CODE=1
+```
+
+### live LLM retry
+
+```text
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  23:37:01
+   Duration  14.61s (tests 84%, import 10%, transform 6%)
+EXIT_CODE=1
+```
+
+### parallel DB round 1
+
+```text
+ ✓ |db| test/seed.test.ts (39 tests) 1959ms
+ ✓ |db| test/schema.test.ts (30 tests) 39ms
+
+ Test Files  15 passed (15)
+      Tests  134 passed (134)
+   Start at  23:46:17
+   Duration  8.95s (import 56%, tests 36%, transform 8%)
+EXIT_CODE=0
+```
+
+### parallel DB round 2
+
+```text
+ ✓ |db| src/repos/merchants.test.ts (6 tests) 342ms
+ ✓ |db| test/schema.test.ts (30 tests) 60ms
+
+ Test Files  15 passed (15)
+      Tests  134 passed (134)
+   Start at  23:46:28
+   Duration  6.89s (import 55%, tests 36%, transform 8%)
+EXIT_CODE=0
+```
+
+### NODE_ENV=production pnpm build
+
+```text
+apps/web build:
+apps/web build: ○  (Static)   prerendered as static content
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build:
+apps/web build: Done
+EXIT_CODE=0
+```
+
+### Playwright, all tests after Docker recovery
+
+```text
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:21872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 35 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (1.3s)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (518ms)
+
+  36 passed (1.9m)
+EXIT_CODE=0
+```
+
+### Final secret scan and changed-file formatting
+
+```text
+
+11:51PM INF 593 commits scanned.
+11:51PM INF scanned ~742374169 bytes (742.37 MB) in 56.2s
+11:51PM INF no leaks found
+EXIT_CODE=0
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT_CODE=0
+```
+
+Full format check still fails only on protected untracked scripts/check-ids.mjs. The supplemental check passes for explicitly enumerated changed files using the repository's existing formatter configuration; no repository exclusion was added.
+
+The final source inventory lists all 429 remaining matching lines with one-line justifications in verification/real-user-path-grep.md. References retained are protocol terminology, explanatory comments, UI input hints, authentication timing defenses, non-production guarded fixtures/labs, offline evaluation data and operator recording utilities. Production queues and evidence continue to use stored webhook/dispute data.
+
+---
+
 # Real-buyer agent path and server WebAuthn acceptance — 2 December 2026, 19:01 IST
 
 Scope: tasks A–C on `prod/real-users`. Implementation commit `6903ddb`; the final report commit changes documentation and source comments only. Local and remote `main` were verified at frozen `eb05a31`. This section supersedes older readiness snapshots below for this scope.
