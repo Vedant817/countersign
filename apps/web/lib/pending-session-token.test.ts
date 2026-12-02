@@ -30,6 +30,9 @@ import type * as ViModule from './vi-client'
  * `finalizeAgentSession`'s two side-effecting dependencies are doubles: what these tests are about is
  * which of them a refused request reaches, and neither vi's HTTP nor Postgres is needed to see that.
  */
+const stepUp = vi.hoisted(() => ({ verifyStepUp: vi.fn() }))
+vi.mock('./webauthn-server', () => stepUp)
+
 const db = vi.hoisted(() => ({
   createMandate: vi.fn(),
   openBudget: vi.fn(),
@@ -152,6 +155,7 @@ describe('the pending session token', () => {
 
 describe('finalizeAgentSession and the prepare id in the token', () => {
   beforeEach(() => {
+    stepUp.verifyStepUp.mockResolvedValue({ ok: true, value: undefined })
     process.env['SESSION_SECRET'] = SECRET
     process.env['VI_SERVICE_URL'] = 'https://vi.test'
     process.env['VI_SERVICE_TOKEN'] = 'test-token'
@@ -172,6 +176,30 @@ describe('finalizeAgentSession and the prepare id in the token', () => {
     delete process.env['SESSION_SECRET']
     delete process.env['VI_SERVICE_URL']
     delete process.env['VI_SERVICE_TOKEN']
+  })
+
+  it('refuses failed server-side step-up before vi finalization or any mandate write', async () => {
+    const signed = await signPendingSessionToken(payload())
+    if (!signed.ok) throw new Error('test token failed')
+    stepUp.verifyStepUp.mockResolvedValue({
+      ok: false,
+      error: {
+        code: 'CS_FORBIDDEN',
+        message: 'Passkey refused',
+        userMessage: 'Passkey refused',
+        retryable: false,
+      },
+    })
+    const result = await finalizeAgentSession({
+      userId: USER,
+      pending: signed.value,
+      prepareId: 'prepare_pending_test',
+      signatureB64Url: 'c2ln',
+    })
+    expect(result.ok).toBe(false)
+    expect(stepUp.verifyStepUp).toHaveBeenCalled()
+    expect(viStub.finalizeL2).not.toHaveBeenCalled()
+    expect(db.createMandate).not.toHaveBeenCalled()
   })
 
   it('refuses a token given a prepare id it was not sealed for, before vi or the database is touched', async () => {

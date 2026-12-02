@@ -22,7 +22,7 @@
 import type { UserId } from '@countersign/core'
 
 import { getOrCreateDeviceKey, signSigningInput, type DeviceKey } from '@/lib/browser-keystore'
-import { stepUp } from '@/lib/webauthn'
+import { serverStepUp as stepUp } from '@/lib/server-step-up'
 
 /** The session shape `POST /api/agent/session` returns; finalize returns the same fields minus the cap. */
 export interface SignedMandate {
@@ -211,7 +211,10 @@ export async function signMandate(input: SignMandateInput): Promise<SignMandateR
   // --- 3. The passkey ceremony over the exact signing input -------------------------------------------
   let assertion
   try {
-    assertion = await stepUp(userId, signingInput)
+    const confirmation = await stepUp(userId, signingInput, { pending, prepareId })
+    if (!confirmation.ok)
+      return { ok: false, reason: 'refused', userMessage: confirmation.error.userMessage }
+    assertion = confirmation.value
   } catch (cause) {
     return {
       ok: false,
@@ -246,7 +249,7 @@ export async function signMandate(input: SignMandateInput): Promise<SignMandateR
     const response = await fetch('/api/agent/mandate/finalize', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ pending, prepareId, signatureB64Url }),
+      body: JSON.stringify({ pending, prepareId, signatureB64Url, stepUpProof: assertion }),
     })
     finalizeStatus = response.status
     finalizeBody = (await response.json()) as FinalizeResponseBody

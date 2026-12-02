@@ -1,3 +1,7 @@
+## Buyer passkey rollout prerequisite (2 December 2026, IST)
+
+Before deploying this branch, apply migration 0011 to the target database and set PUBLIC_BASE_URL to the exact deployed HTTPS origin. Deployment is outside this task; local acceptance uses PostgreSQL and a virtual authenticator. Account/passkey recovery policy and a manual physical-device ceremony remain human checks.
+
 ## 2 December 2026 (IST): live provider acceptance remains rate-limited
 
 The full TypeScript suite and one focused retry hit HTTP 429 (Too Many Requests) in the existing

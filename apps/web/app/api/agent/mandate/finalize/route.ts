@@ -37,6 +37,7 @@ import { readbackSummaryLine } from '@countersign/agent'
 import { finalizeAgentSession } from '@/lib/agent-session'
 import { requireBuyer } from '@/lib/auth'
 import { requireSameOrigin } from '@/lib/same-origin'
+import { stepUpProofSchema } from '@/lib/webauthn-schema'
 
 /**
  * An ES256 signature is 64 raw bytes, 86 base64url characters. The ceiling is deliberately generous — a
@@ -51,6 +52,7 @@ const MAX_SIGNATURE_CHARS = 512
  * unknown key is ignored rather than argued with, and the buyer id used is `requireBuyer`'s.
  */
 const requestSchema = z.object({
+  stepUpProof: stepUpProofSchema,
   /** The `pending` token `POST /api/agent/mandate/prepare` returned. */
   pending: z.string().trim().min(1).max(8192),
   /** vi's prepare-record id, the one the prepare phase returned. Must be the one the token names. */
@@ -132,6 +134,7 @@ export async function POST(request: Request): Promise<Response> {
     pending: parsed.data.pending,
     prepareId: parsed.data.prepareId,
     signatureB64Url: parsed.data.signatureB64Url,
+    stepUpProof: parsed.data.stepUpProof,
   })
   if (!finalized.ok) {
     return NextResponse.json(toBody(finalized.error), {

@@ -78,3 +78,5 @@ The sandbox-only post-purchase script and its actual refund/void receipt are doc
 merchant HTTP routing, durable application persistence, or ledger release.
 
 Buyer mandates use `/api/agent/mandate/prepare` and `/finalize` with a browser-held key. The legacy session and demo order endpoints are retired. Defender fixtures require `COUNTERSIGN_DEFENDER_FIXTURES=1` and are always disabled in production.
+
+Passkey confirmation is verified server-side before buyer mandate finalization. Set `PUBLIC_BASE_URL` to the exact HTTPS site origin (including a non-default port; localhost HTTP is allowed for development), then run `pnpm db:migrate` to apply migration 0011. Enrollment verifies attestation and stores only the COSE public key/counter. Assertions require UV, a matching signature and a single-use, short-lived server challenge bound to the pending mandate. No new secret is required. Existing local-only passkeys must enroll through this verified flow.

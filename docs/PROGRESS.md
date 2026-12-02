@@ -872,3 +872,5 @@ output above.
 Removed the agent flag and server-signing wrapper. The deprecated session endpoint aliases buyer-key preparation; ownership and authentication tests pass (63 passed; 3 existing DB-dependent skips without DATABASE_URL). Defender uses its independent development-only fixture flag. Final full acceptance follows commit 7 and server WebAuthn enforcement.
 
 Commit 7: retired server-held device and order helpers, deprecated session route, and PayPal demo re-read panel. Replacement endpoint authentication regression tests remain.
+
+Server WebAuthn enforcement: browser-held mandates now enroll a verified passkey and submit an assertion scoped to a persistent, random, five-minute server challenge. Finalization verifies buyer/device ownership, origin/rpId from PUBLIC_BASE_URL, UV/signature, and signCount before vi finalization; challenge consumption and counter advancement are transactional. Fourteen real ES256/PostgreSQL cases pass, including concurrent replay and counterless credentials. CI test shards now provision and migrate PostgreSQL so these checks cannot silently skip. Full acceptance is in progress.

@@ -88,6 +88,7 @@ export default defineConfig({
       reuseExistingServer: !process.env['CI'],
       env: {
         APP_ENV: 'local',
+        PUBLIC_BASE_URL: `http://localhost:${webPort}`,
         COUNTERSIGN_E2E: '1',
         DATABASE_URL: process.env['DATABASE_URL'] ?? localDatabase.href,
         MERCHANT_ID: 'mrc_northwind',

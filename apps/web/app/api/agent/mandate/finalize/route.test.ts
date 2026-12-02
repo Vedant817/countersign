@@ -43,11 +43,23 @@ function req(body: unknown = {}, headers: Record<string, string> = {}): Request 
   })
 }
 
+const PROOF = {
+  challengeId: 'f6ee9c58-8516-4cde-90dd-ae6c2e094537',
+  assertion: {
+    id: 'Y3JlZA',
+    rawId: 'Y3JlZA',
+    type: 'public-key',
+    clientExtensionResults: {},
+    response: { authenticatorData: 'YQ', clientDataJSON: 'Yg', signature: 'Yw' },
+  },
+}
+
 function validBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     pending: 'pending-token',
     prepareId: 'prepare_1',
     signatureB64Url: SIGNATURE,
+    stepUpProof: PROOF,
     ...overrides,
   }
 }
@@ -98,7 +110,13 @@ describe('POST /api/agent/mandate/finalize', () => {
       pending: 'pending-token',
       prepareId: 'prepare_1',
       signatureB64Url: SIGNATURE,
+      stepUpProof: PROOF,
     })
+  })
+
+  it('refuses a request without passkey proof before the finalizer runs', async () => {
+    expect((await POST(req(validBody({ stepUpProof: undefined })))).status).toBe(400)
+    expect(agent.finalizeAgentSession).not.toHaveBeenCalled()
   })
 
   it('works with COUNTERSIGN_DEFENDER_FIXTURES unset', async () => {

@@ -1891,3 +1891,7 @@ HTTP, durable storage or ledger acceptance; see `verification/sandbox-post-purch
 ## 2026-12-02 — Retire server signing and fixture order paths
 
 The buyer device private key stays in the browser. Removed the legacy session and order re-read endpoints and server-held device key helper. Real orders use the owned checkout path. Defender fixtures require COUNTERSIGN_DEFENDER_FIXTURES=1 outside production. Evidence: buyer prepare/finalize and run authorization tests; fixture production refusal tests.
+
+## 2026-12-02 — Server-verified passkey confirmation before buyer mandate issuance
+
+This explicitly extends the real-agent plan's separate step-up work package (spec D4/§8.5) at the operator's request. Added persistent WebAuthn credentials and single-use ceremonies (migration 0011). Registration attestation and assertions use SimpleWebAuthn; origin/rpId derive only from configured PUBLIC_BASE_URL. A challenge binds to the signed pending token, buyer, device, and ceremony type; it expires within five minutes and within the pending token's lifetime. Invalid assertions consume their matching challenge; concurrent verification locks the device and credential before signCount updates. Counterless passkeys rely on single-use challenges for replay protection. Enrollment never replaces an existing enrolled key; account/device recovery is separate. The development signing lab remains an isolated reference implementation and does not issue buyer mandates.

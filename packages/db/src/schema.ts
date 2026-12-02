@@ -1586,7 +1586,42 @@ export type NewLoginAttempt = typeof loginAttempts.$inferInsert
  * Every table, keyed by its §7.2 name. Used to pass a schema to `drizzle()` and by
  * `test/schema.test.ts` to walk every column looking for a float type.
  */
+/** Server-owned, single-use WebAuthn ceremonies, bound to a buyer device and pending mandate. */
+export const webauthnChallenges = pgTable('webauthn_challenges', {
+  id: text('id').primaryKey(),
+  user_id: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  device_id: text('device_id')
+    .notNull()
+    .references(() => devices.id, { onDelete: 'cascade' }),
+  scope: text('scope').notNull(),
+  kind: text('kind').notNull(),
+  challenge: text('challenge').notNull(),
+  expires_at: ts('expires_at').notNull(),
+  created_at: createdAt(),
+  updated_at: updatedAt(),
+})
+
+/** The enrolled COSE public key and monotonic authenticator counter; no private material. */
+export const webauthnCredentials = pgTable('webauthn_credentials', {
+  id: text('id').primaryKey(),
+  user_id: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  device_id: text('device_id')
+    .notNull()
+    .unique()
+    .references(() => devices.id, { onDelete: 'cascade' }),
+  public_key: byteaColumn('public_key').notNull(),
+  counter: bigint('counter', { mode: 'number' }).notNull(),
+  created_at: createdAt(),
+  updated_at: updatedAt(),
+})
+
 export const schema = {
+  webauthnChallenges,
+  webauthnCredentials,
   users,
   paypalWallets,
   devices,
@@ -1651,6 +1686,8 @@ export const TABLE_NAMES = [
   'jwks_keys',
   'jobs',
   'worker_job_runs',
+  'webauthn_challenges',
+  'webauthn_credentials',
 ] as const satisfies readonly string[]
 
 export type TableName = (typeof TABLE_NAMES)[number]

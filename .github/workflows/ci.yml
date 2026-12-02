@@ -124,6 +124,21 @@ jobs:
   test-node:
     name: tests (node, ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: countersign
+          POSTGRES_PASSWORD: countersign
+          POSTGRES_DB: countersign
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U countersign -d countersign"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://countersign:countersign@localhost:5432/countersign
     strategy:
       fail-fast: false
       matrix:
@@ -151,6 +166,8 @@ jobs:
         run: |
           uv python pin 3.13
           uv sync --frozen --extra dev
+      - name: migrate the test database
+        run: pnpm db:migrate
       - name: unit and integration tests
         # `test:ci`, not `vitest` — deliberate, and it was a real bug once already.
         #
@@ -162,7 +179,9 @@ jobs:
         # is configuration. See vitest.config.ts for the full account.
         #
         # Sharding stays here rather than in the script because the shard count belongs to CI.
-        run: pnpm test:ci --shard=${{ matrix.shard }}/3
+        # DB integration files share seeded records; serialize files within each shard.
+        # Tests that exercise concurrency still run their own concurrent transactions.
+        run: pnpm test:ci --shard=${{ matrix.shard }}/3 --fileParallelism=false
       - name: upload junit
         if: always()
         uses: actions/upload-artifact@v4

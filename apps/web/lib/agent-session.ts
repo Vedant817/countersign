@@ -42,6 +42,7 @@ type ViCheckoutConstraints = NonNullable<L2PrepareRequest['checkout_constraints'
 type ViPaymentConstraints = NonNullable<L2PrepareRequest['payment_constraints']>
 
 import { merchantIdentity } from './merchant'
+import { verifyStepUp, type StepUpProof } from './webauthn-server'
 import { applyCap, assertStoreCurrency } from './apply-cap'
 import { assertNoAmbiguities } from './agent-intent'
 import { compileIntent, compilerModelLabel } from './intent-compiler'
@@ -112,6 +113,7 @@ export interface PreparedAgentSession {
 
 /** What `finalizeAgentSession` takes from the browser after it has signed `signingInput`. */
 export interface FinalizeAgentSessionInput {
+  readonly stepUpProof?: StepUpProof
   /** Whose session this is. The token must name the same buyer, or the token is refused. */
   readonly userId: UserId
   /** The `pending` token `prepareAgentSession` returned. */
@@ -550,6 +552,9 @@ export async function finalizeAgentSession(
     )
   }
 
+  const stepUp = await verifyStepUp(pending, input.pending, input.stepUpProof)
+  if (!stepUp.ok) return stepUp
+
   const finalized = await vi.finalizeL2({
     prepare_id: input.prepareId,
     signature_b64url: input.signatureB64Url,
@@ -577,6 +582,16 @@ export async function finalizeAgentSession(
     exp: BigInt(exp),
     status: 'ACTIVE',
     compiler_model: pending.compilerModel,
+    webauthn_assertion: input.stepUpProof
+      ? {
+          id: input.stepUpProof.assertion.id,
+          authenticator_data: input.stepUpProof.assertion.response.authenticatorData,
+          client_data_json: input.stepUpProof.assertion.response.clientDataJSON,
+          signature: input.stepUpProof.assertion.response.signature,
+          challenge_id: input.stepUpProof.challengeId,
+          verified_at: Math.floor(nowMs / 1000),
+        }
+      : null,
   })
   if (!mandate.ok) return mandate
 

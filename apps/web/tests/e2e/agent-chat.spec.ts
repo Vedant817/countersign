@@ -118,6 +118,14 @@ test.describe('S-10 agent chat', () => {
     // The round trip is observable from the network: the browser must call prepare and finalize itself,
     // and no request may go to the old provisioning route. The chat must then show the signed mandate.
     const requested: string[] = []
+    let finalizeBody: unknown
+    page.on('request', (request) => {
+      if (
+        new URL(request.url()).pathname === '/api/agent/mandate/finalize' &&
+        request.method() === 'POST'
+      )
+        finalizeBody = request.postDataJSON()
+    })
     page.on('request', (request) => {
       if (request.method() === 'POST') {
         requested.push(new URL(request.url()).pathname)
@@ -135,6 +143,14 @@ test.describe('S-10 agent chat', () => {
     const finalizeAt = requested.indexOf('/api/agent/mandate/finalize')
     expect(prepareAt).toBeGreaterThanOrEqual(0)
     expect(finalizeAt).toBeGreaterThan(prepareAt)
+    const optionsAt = requested.indexOf('/api/webauthn/options')
+    const enrollmentAt = requested.indexOf('/api/webauthn/register')
+    expect(optionsAt).toBeGreaterThan(prepareAt)
+    expect(enrollmentAt).toBeGreaterThan(optionsAt)
+    expect(finalizeAt).toBeGreaterThan(enrollmentAt)
+    // Replaying a real browser assertion cannot authorize a second mandate finalization.
+    const replay = await page.request.post('/api/agent/mandate/finalize', { data: finalizeBody })
+    expect(replay.status()).toBe(403)
     // The server-minted demo key path is no longer how a mandate is created.
     expect(requested).not.toContain('/api/agent/session')
   })

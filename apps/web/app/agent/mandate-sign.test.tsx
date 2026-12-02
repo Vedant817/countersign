@@ -16,7 +16,7 @@ const keystore = vi.hoisted(() => ({
 vi.mock('@/lib/browser-keystore', () => keystore)
 
 const webauthn = vi.hoisted(() => ({ stepUp: vi.fn() }))
-vi.mock('@/lib/webauthn', () => webauthn)
+vi.mock('@/lib/server-step-up', () => ({ serverStepUp: webauthn.stepUp }))
 
 import { signMandate } from './mandate-sign'
 
@@ -32,6 +32,17 @@ const DEVICE_KEY = {
   },
   jkt: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   createdAt: 1_800_000_000,
+}
+
+const STEP_UP_PROOF = {
+  challengeId: 'f6ee9c58-8516-4cde-90dd-ae6c2e094537',
+  assertion: {
+    id: 'Y3JlZA',
+    rawId: 'Y3JlZA',
+    type: 'public-key',
+    clientExtensionResults: {},
+    response: { authenticatorData: 'YQ', clientDataJSON: 'eyJ', signature: 'c2ln' },
+  },
 }
 
 const PREPARE_OK = {
@@ -74,12 +85,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   keystore.getOrCreateDeviceKey.mockResolvedValue(DEVICE_KEY)
   keystore.signSigningInput.mockResolvedValue('c2lnbmF0dXJlLWJ5dGVz')
-  webauthn.stepUp.mockResolvedValue({
-    credentialId: 'cred_1',
-    authenticatorData: 'YQ',
-    clientDataJson: 'eyJ',
-    signature: 'c2ln',
-  })
+  webauthn.stepUp.mockResolvedValue({ ok: true, value: STEP_UP_PROOF })
 })
 
 afterEach(() => {
@@ -96,12 +102,7 @@ describe('signMandate — the happy path', () => {
     })
     webauthn.stepUp.mockImplementation(async (_userId: unknown, challenge: string) => {
       calls.push(`stepUp:${challenge}`)
-      return {
-        credentialId: 'cred_1',
-        authenticatorData: 'YQ',
-        clientDataJson: 'eyJ',
-        signature: 'c2ln',
-      }
+      return { ok: true, value: STEP_UP_PROOF }
     })
     keystore.signSigningInput.mockImplementation(async (kid: string, input: string) => {
       calls.push(`sign:${kid}:${input}`)
@@ -151,6 +152,7 @@ describe('signMandate — the happy path', () => {
       pending: PREPARE_OK.pending,
       prepareId: PREPARE_OK.prepareId,
       signatureB64Url: 'c2lnbmF0dXJlLWJ5dGVz',
+      stepUpProof: STEP_UP_PROOF,
     })
   })
 
@@ -166,12 +168,7 @@ describe('signMandate — the happy path', () => {
     )
     webauthn.stepUp.mockImplementation(async () => {
       seen.push('stepUp')
-      return {
-        credentialId: 'cred_1',
-        authenticatorData: 'YQ',
-        clientDataJson: 'eyJ',
-        signature: 'c2ln',
-      }
+      return { ok: true, value: STEP_UP_PROOF }
     })
 
     let prepared: { readbackSummary: string; capDisplay: string } | null = null
@@ -222,7 +219,7 @@ describe('signMandate — refusals sign nothing', () => {
         : jsonResponse(200, FINALIZE_OK),
     )
     vi.stubGlobal('fetch', fetchMock)
-    webauthn.stepUp.mockResolvedValue(null)
+    webauthn.stepUp.mockResolvedValue({ ok: true, value: null })
 
     const result = await signMandate(baseInput())
 

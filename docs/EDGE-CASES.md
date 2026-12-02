@@ -75,3 +75,7 @@ signing. Existing ceremony refusal tests still require no signature/finalize on 
 EC-REF-1: `scripts/sandbox-post-purchase.ts` calls the production refund implementation for real
 USD 0.50 and validates independent refund/capture GETs. A saved-wallet authorize-only order was really
 voided and re-read. See `verification/sandbox-post-purchase.md` for IDs and storage/ledger limits.
+
+### Server-verified buyer step-up (2 December 2026, IST)
+
+D4 / §8.5 / EC-FAM-1: `apps/web/lib/webauthn-server.live.test.ts` verifies enrollment and real ES256 assertions; wrong origin, rpId, challenge, credential, signature or UV refuses. Expiry, absent proofs, cross-mandate scopes, stale signCount, concurrent replay and counterless passkeys are covered against PostgreSQL. The finalize boundary requires proof, and pending-session tests assert a rejected step-up reaches neither vi nor mandate writes. WebAuthn HTTP boundary tests cover anonymous/non-buyer refusal and cookie ownership.
