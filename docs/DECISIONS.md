@@ -1887,3 +1887,7 @@ prepare/passkey/sign/finalize rather than the legacy session route.
 The refund probe imports a real read-back capture into an in-memory verification store, avoiding
 fictitious signed checkout provenance in Postgres. Its real money result does not establish merchant
 HTTP, durable storage or ledger acceptance; see `verification/sandbox-post-purchase.md`.
+
+## 2026-12-02 — Retire server signing and fixture order paths
+
+The buyer device private key stays in the browser. Removed the legacy session and order re-read endpoints and server-held device key helper. Real orders use the owned checkout path. Defender fixtures require COUNTERSIGN_DEFENDER_FIXTURES=1 outside production. Evidence: buyer prepare/finalize and run authorization tests; fixture production refusal tests.

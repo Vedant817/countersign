@@ -1,3 +1,4 @@
+// Authentication coverage retained for the replacement endpoint after retiring /session.
 /**
  * `POST /api/agent/mandate/prepare` — the buyer-scoped HTTP boundary for phase 1.
  *
@@ -32,7 +33,7 @@ vi.mock('@/lib/auth', () => auth)
 const thumb = vi.hoisted(() => ({ deviceThumbprint: vi.fn() }))
 vi.mock('@/lib/device-thumbprint', () => thumb)
 
-import { POST } from './route'
+import { POST } from '../mandate/prepare/route'
 
 const URL = 'http://localhost/api/agent/mandate/prepare'
 const JKT = 'f83e1f7c1e0e5b2a9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e'

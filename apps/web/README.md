@@ -76,3 +76,5 @@ test data and never prove a real PayPal charge.
 The sandbox-only post-purchase script and its actual refund/void receipt are documented in
 `../../docs/verification/sandbox-post-purchase.md`. That package-level refund probe does not prove
 merchant HTTP routing, durable application persistence, or ledger release.
+
+Buyer mandates use `/api/agent/mandate/prepare` and `/finalize` with a browser-held key. The legacy session and demo order endpoints are retired. Defender fixtures require `COUNTERSIGN_DEFENDER_FIXTURES=1` and are always disabled in production.

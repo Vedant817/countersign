@@ -870,3 +870,5 @@ output above.
 ## Real-buyer path: commit 6 (2 December 2026, IST)
 
 Removed the agent flag and server-signing wrapper. The deprecated session endpoint aliases buyer-key preparation; ownership and authentication tests pass (63 passed; 3 existing DB-dependent skips without DATABASE_URL). Defender uses its independent development-only fixture flag. Final full acceptance follows commit 7 and server WebAuthn enforcement.
+
+Commit 7: retired server-held device and order helpers, deprecated session route, and PayPal demo re-read panel. Replacement endpoint authentication regression tests remain.
