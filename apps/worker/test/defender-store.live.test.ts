@@ -1,3 +1,9 @@
+import { beforeAll as beforeDatabase, afterAll as afterDatabase } from 'vitest'
+import { isolatedDatabase } from '../../../packages/db/test/support/isolated-database'
+let disposeOwnedDatabase: (() => Promise<void>) | undefined
+beforeDatabase(async () => {
+  if (process.env['DATABASE_URL']?.trim()) disposeOwnedDatabase = await isolatedDatabase()
+})
 /**
  * The production `DefenderStore` adapter (`src/defender-store.ts`), driven against a real Postgres.
  *
@@ -593,4 +599,8 @@ describe.skipIf(!hasDatabase)('dbDefenderStore — transaction, packets, actions
     }
     expect(unwrap(found, 'orders.findByCustomId')?.id).toBe(ids.order)
   })
+})
+
+afterDatabase(async () => {
+  await disposeOwnedDatabase?.()
 })

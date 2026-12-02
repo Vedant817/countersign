@@ -179,9 +179,9 @@ jobs:
         # is configuration. See vitest.config.ts for the full account.
         #
         # Sharding stays here rather than in the script because the shard count belongs to CI.
-        # DB integration files share seeded records; serialize files within each shard.
+        # DB integration files own separate migrated databases and run in parallel.
         # Tests that exercise concurrency still run their own concurrent transactions.
-        run: pnpm test:ci --shard=${{ matrix.shard }}/3 --fileParallelism=false
+        run: pnpm test:ci --shard=${{ matrix.shard }}/3
       - name: upload junit
         if: always()
         uses: actions/upload-artifact@v4
@@ -367,12 +367,8 @@ jobs:
       - name: migrate again (AT-M2.1 — must be a no-op)
         run: pnpm db:migrate
       - name: seed
-        env:
-          MERCHANT_ID: mrc_northwind
         run: pnpm db:seed
       - name: seed again (AT-M2.2 — must be idempotent)
-        env:
-          MERCHANT_ID: mrc_northwind
         run: pnpm db:seed
       - name: package tests against the seeded database
         # `packages/db`'s live suites (`repos.live.test.ts`, `repos.edge-cases.live.test.ts`) skip
@@ -469,8 +465,6 @@ jobs:
         # (`shopCatalogMode() === 'database'`), so a migrated-but-unseeded database serves an empty shop:
         # every storefront assertion fails on a missing product link, which is what the first CI run of this
         # job reported (9 of 16 tests, all of them waiting for a heading or a product that was never there).
-        env:
-          MERCHANT_ID: mrc_northwind
         run: pnpm db:seed
       - name: install chromium
         run: pnpm --filter @countersign/web exec playwright install --with-deps chromium

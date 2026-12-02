@@ -24,6 +24,8 @@ import {
   closeDb,
   createMerchant,
   db,
+  devices,
+  paypalWallets,
   disputeActions,
   disputes,
   evidencePackets,
@@ -80,6 +82,25 @@ beforeAll(async () => {
   if (!DATABASE_URL) return
   disposeDatabase = await isolatedDatabase()
   await runSeed()
+  // Owned test database only: repository prerequisites, never a PayPal response or payment claim.
+  await db()
+    .insert(devices)
+    .values({
+      id: SEED_DEVICE_ID,
+      user_id: BUYER.id,
+      public_jwk: {},
+      jkt: `jkt-${P}`,
+      label: 'repository test device',
+    })
+  await db()
+    .insert(paypalWallets)
+    .values({
+      id: SEED_WALLET_ID,
+      user_id: BUYER.id,
+      payment_token_id: `test-vault-${P}`,
+      payer_id: `test-payer-${P}`,
+      payer_email: BUYER.email,
+    })
 
   // 1. Resolve or create Merchant A
   const found = await getMerchantByOwner(MERCHANT.id)

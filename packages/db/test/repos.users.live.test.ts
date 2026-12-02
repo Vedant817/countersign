@@ -1,3 +1,9 @@
+import { beforeAll as beforeDatabase, afterAll as afterDatabase } from 'vitest'
+import { isolatedDatabase } from './support/isolated-database'
+let disposeOwnedDatabase: (() => Promise<void>) | undefined
+beforeDatabase(async () => {
+  if (process.env['DATABASE_URL']?.trim()) disposeOwnedDatabase = await isolatedDatabase()
+})
 /**
  * The two `users` repository functions the merchant sign-in adds, against a real Postgres.
  *
@@ -105,3 +111,7 @@ describe.skipIf(!hasDatabase)(
     })
   },
 )
+
+afterDatabase(async () => {
+  await disposeOwnedDatabase?.()
+})

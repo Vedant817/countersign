@@ -1,3 +1,9 @@
+import { beforeAll as beforeDatabase, afterAll as afterDatabase } from 'vitest'
+import { isolatedDatabase } from './support/isolated-database'
+let disposeOwnedDatabase: (() => Promise<void>) | undefined
+beforeDatabase(async () => {
+  if (process.env['DATABASE_URL']?.trim()) disposeOwnedDatabase = await isolatedDatabase()
+})
 /**
  * The two readers the worker's `wh.disputes` defend step queues on:
  * `findDisputesNeedingAssessment` and `listEvidencePacketsForDispute`.
@@ -17,7 +23,7 @@
  * database the other suites see is unchanged.
  */
 import { like } from 'drizzle-orm'
-import { afterAll, describe, expect, it } from 'vitest'
+import { beforeEach, afterAll, describe, expect, it } from 'vitest'
 
 import type { CsError, DisputeId, Result } from '@countersign/core'
 
@@ -112,9 +118,15 @@ const CANDIDATES: readonly SeedDispute[] = [
 ]
 
 describe.skipIf(!hasDatabase)('findDisputesNeedingAssessment (live database)', () => {
+  beforeEach(async () => {
+    const seeded = await withTx(async (tx) => {
+      await tx.delete(disputes).where(like(disputes.id, `${DSP_PREFIX}%`))
+      for (const candidate of CANDIDATES) await seedDispute(tx, candidate)
+    })
+    expect(seeded.ok).toBe(true)
+  })
   it('returns exactly the unassessed rows, most urgent first, deadline-less last', async () => {
     const found = await inTx(async (tx) => {
-      for (const s of CANDIDATES) await seedDispute(tx, s)
       return findDisputesNeedingAssessment(10, tx)
     })
     expect(found.ok, found.ok ? '' : `query failed: ${found.error.message}`).toBe(true)
@@ -192,4 +204,8 @@ describe.skipIf(!hasDatabase)('listEvidencePacketsForDispute (live database)', (
     if (!none.ok) return
     expect(none.value).toEqual([])
   })
+})
+
+afterDatabase(async () => {
+  await disposeOwnedDatabase?.()
 })

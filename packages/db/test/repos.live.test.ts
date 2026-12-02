@@ -1,3 +1,12 @@
+import { beforeAll as beforeDatabase, afterAll as afterDatabase } from 'vitest'
+import { isolatedDatabase } from './support/isolated-database'
+let disposeOwnedDatabase: (() => Promise<void>) | undefined
+beforeDatabase(async () => {
+  if (process.env['DATABASE_URL']?.trim()) {
+    disposeOwnedDatabase = await isolatedDatabase()
+    await seedRepositoryWorld()
+  }
+})
 /**
  * The two repository readers the Gate was missing — `docs/contract-issues.md` gaps #3 and #5.
  *
@@ -22,9 +31,9 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import type { CsError, MandateId, Result, WalletId } from '@countersign/core'
 
-import { closeDb, withTx, type Tx } from '../src/client'
+import { closeDb, db, withTx, type Tx } from '../src/client'
 import { findMandateById, findWalletCapPeriod, lockMandateForUpdate } from '../src/repos'
-import { mandates } from '../src/schema'
+import { users, devices, paypalWallets, agents, mandates, walletCaps } from '../src/schema'
 
 const hasDatabase = (process.env['DATABASE_URL'] ?? '').trim() !== ''
 
@@ -50,13 +59,16 @@ async function firstMandate(): Promise<{ mandateId: MandateId; walletId: WalletI
   if (!outer.ok) return undefined
   const row = outer.value[0] as { id: string } | undefined
   if (row === undefined) return undefined
-  return { mandateId: row.id as MandateId, walletId: row.id as unknown as WalletId }
+  return {
+    mandateId: row.id as MandateId,
+    walletId: (row as { id: string; wallet_id: string }).wallet_id as WalletId,
+  }
 }
 
 describe.skipIf(!hasDatabase)('gate repository handles (live database)', () => {
   it('locks a mandate row with FOR UPDATE inside a transaction', async () => {
     const sample = await firstMandate()
-    if (sample === undefined) return // Empty database: nothing to lock, and nothing to prove.
+    if (sample === undefined) throw new Error('Owned mandate fixture was not seeded')
 
     const locked = await inTx((tx) => lockMandateForUpdate(sample.mandateId, tx))
     expect(locked.ok, locked.ok ? '' : `lock failed: ${locked.error.message}`).toBe(true)
@@ -75,7 +87,7 @@ describe.skipIf(!hasDatabase)('gate repository handles (live database)', () => {
     // transaction. If this function opened its own connection, the Gate would evaluate a stale
     // mandate between check 8's reservation and check 9's cap sum.
     const sample = await firstMandate()
-    if (sample === undefined) return
+    if (sample === undefined) throw new Error('Owned mandate fixture was not seeded')
 
     const seen = await inTx(async (tx) => {
       const before = await lockMandateForUpdate(sample.mandateId, tx)
@@ -109,7 +121,7 @@ describe.skipIf(!hasDatabase)('findWalletCapPeriod (live database)', () => {
     // Both answers are legal and the caller must be able to tell them apart: `undefined` is
     // "unconstrained", and inventing `MONTH` would silently limit a buyer who never asked.
     const sample = await firstMandate()
-    if (sample === undefined) return
+    if (sample === undefined) throw new Error('Owned mandate fixture was not seeded')
 
     const period = await findWalletCapPeriod(sample.walletId)
     expect(period.ok, period.ok ? '' : `read failed: ${period.error.message}`).toBe(true)
@@ -124,3 +136,66 @@ describe.skipIf(!hasDatabase)('findWalletCapPeriod (live database)', () => {
     expect(period.value).toBeUndefined()
   })
 })
+
+afterDatabase(async () => {
+  await disposeOwnedDatabase?.()
+})
+
+/** Repository records in this file's owned database; no PayPal response or signed authority is claimed. */
+async function seedRepositoryWorld(): Promise<void> {
+  const user = 'usr_repo_handles',
+    device = 'dev_repo_handles',
+    wallet = 'wal_repo_handles',
+    agent = 'agt_repo_handles'
+  await db().insert(users).values({
+    id: user,
+    persona: 'BUYER',
+    display_name: 'Repository buyer',
+    email: 'repo-handles@example.test',
+    country: 'US',
+  })
+  await db().insert(devices).values({
+    id: device,
+    user_id: user,
+    public_jwk: {},
+    jkt: 'repo-handles',
+    label: 'Repository device',
+  })
+  await db().insert(paypalWallets).values({
+    id: wallet,
+    user_id: user,
+    payment_token_id: 'repo-handles-token',
+    payer_id: 'repo-handles-payer',
+    payer_email: 'repo-handles@example.test',
+  })
+  await db()
+    .insert(agents)
+    .values({
+      id: agent,
+      user_id: user,
+      name: 'Repository agent',
+      public_jwk: {},
+      kid: 'repo-handles',
+      enc_private_key: Buffer.from('repository-test'),
+    })
+  await db().insert(mandates).values({
+    id: 'mdt_repo_handles',
+    user_id: user,
+    device_id: device,
+    wallet_id: wallet,
+    agent_id: agent,
+    l2_serialized: 'repository-test',
+    l2_payload: {},
+    nl_intent: 'repository test',
+    readback: 'repository test',
+    constraints: {},
+    nonce: 'repo-handles',
+    aud: 'repo-handles',
+    iat: 1n,
+    exp: 2n,
+    compiler_model: 'repository-test',
+  })
+  await db()
+    .insert(walletCaps)
+    .values({ wallet_id: wallet, period: 'DAY', cap_minor: 5000n, currency: 'USD' })
+}

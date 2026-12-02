@@ -1,3 +1,9 @@
+import { beforeAll as beforeDatabase, afterAll as afterDatabase } from 'vitest'
+import { isolatedDatabase } from '../../test/support/isolated-database'
+let disposeOwnedDatabase: (() => Promise<void>) | undefined
+beforeDatabase(async () => {
+  if (process.env['DATABASE_URL']?.trim()) disposeOwnedDatabase = await isolatedDatabase()
+})
 /**
  * Live database tests for merchant-scoped dispute queries:
  *  - listDisputesForMerchant
@@ -373,4 +379,8 @@ describe.skipIf(!hasDatabase)('disputes merchant scope isolation (live database)
     if (!findOrphanOnA.ok) return
     expect(findOrphanOnA.value).toBeUndefined()
   })
+})
+
+afterDatabase(async () => {
+  await disposeOwnedDatabase?.()
 })

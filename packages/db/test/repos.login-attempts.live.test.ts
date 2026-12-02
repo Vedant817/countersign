@@ -1,3 +1,9 @@
+import { beforeAll as beforeDatabase, afterAll as afterDatabase } from 'vitest'
+import { isolatedDatabase } from './support/isolated-database'
+let disposeOwnedDatabase: (() => Promise<void>) | undefined
+beforeDatabase(async () => {
+  if (process.env['DATABASE_URL']?.trim()) disposeOwnedDatabase = await isolatedDatabase()
+})
 /**
  * Live database tests for `login_attempts` repository.
  *
@@ -182,3 +188,7 @@ describe.skipIf(!hasDatabase)(
     })
   },
 )
+
+afterDatabase(async () => {
+  await disposeOwnedDatabase?.()
+})

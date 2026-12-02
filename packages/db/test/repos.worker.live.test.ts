@@ -1,3 +1,9 @@
+import { beforeAll as beforeDatabase, afterAll as afterDatabase } from 'vitest'
+import { isolatedDatabase } from './support/isolated-database'
+let disposeOwnedDatabase: (() => Promise<void>) | undefined
+beforeDatabase(async () => {
+  if (process.env['DATABASE_URL']?.trim()) disposeOwnedDatabase = await isolatedDatabase()
+})
 /**
  * `worker_job_runs` against a real Postgres — spec §8.19, §14, `docs/PROD_AUDIT.md` §7.
  *
@@ -228,4 +234,8 @@ describe.skipIf(!hasDatabase)('worker heartbeat repository (live database)', () 
       await deleteJob(job)
     }
   })
+})
+
+afterDatabase(async () => {
+  await disposeOwnedDatabase?.()
 })

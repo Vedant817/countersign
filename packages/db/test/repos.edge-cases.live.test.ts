@@ -1,3 +1,9 @@
+import { beforeAll as beforeDatabase, afterAll as afterDatabase } from 'vitest'
+import { isolatedDatabase } from './support/isolated-database'
+let disposeOwnedDatabase: (() => Promise<void>) | undefined
+beforeDatabase(async () => {
+  if (process.env['DATABASE_URL']?.trim()) disposeOwnedDatabase = await isolatedDatabase()
+})
 /**
  * Three §12 cases whose handling lives in SQL, so they are asserted with executed statements against a
  * real Postgres: **EC-BUY-6** (serial disputer, count per wallet), **EC-AGT-4** (agent key rotation),
@@ -482,4 +488,8 @@ describe.skipIf(!hasDatabase)('the money readers execute and return BigInts', ()
     expect(out.spend).toBe(0n)
     expect(out.commits).toBe(0)
   })
+})
+
+afterDatabase(async () => {
+  await disposeOwnedDatabase?.()
 })

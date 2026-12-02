@@ -1,3 +1,9 @@
+import { beforeAll as beforeDatabase, afterAll as afterDatabase } from 'vitest'
+import { isolatedDatabase } from './support/isolated-database'
+let disposeOwnedDatabase: (() => Promise<void>) | undefined
+beforeDatabase(async () => {
+  if (process.env['DATABASE_URL']?.trim()) disposeOwnedDatabase = await isolatedDatabase()
+})
 /**
  * Live database test for `orders` repository and schema constraints.
  *
@@ -362,4 +368,8 @@ describe.skipIf(!hasDatabase)('merchant-scoped order and capture finders (live d
     if (!own.ok) return
     expect(own.value?.id).toBe(id('cap', 2))
   })
+})
+
+afterDatabase(async () => {
+  await disposeOwnedDatabase?.()
 })
