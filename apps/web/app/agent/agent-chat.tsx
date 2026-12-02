@@ -27,10 +27,12 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { formatMoney, isCurrency, money } from '@countersign/core'
+import { formatMoney, isCurrency, money, type UserId } from '@countersign/core'
+import { deviceKeyExists } from '@/lib/browser-keystore'
 
 import { SignOutButton } from '../disputes/logout-button'
 import { signMandate, type SignedMandate } from './mandate-sign'
+import { SigningState } from './signing-state'
 
 interface SessionView {
   user_id: string
@@ -141,12 +143,28 @@ export function AgentChat({
   displayName,
   email,
   userId,
+  hasWallet,
 }: {
   displayName: string
   email: string
   /** The signed-in buyer's id; the browser key and the mandate belong to it. */
   userId: string
+  hasWallet: boolean
 }) {
+  const [hasDevice, setHasDevice] = useState(false)
+  useEffect(() => {
+    let active = true
+    void deviceKeyExists(userId as UserId)
+      .then((exists) => {
+        if (active) setHasDevice(exists)
+      })
+      .catch(() => {
+        if (active) setHasDevice(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [userId])
   const [intent, setIntent] = useState('Buy running shoes under $50')
   const [capMinor, setCapMinor] = useState('5000')
   const [session, setSession] = useState<SessionView | null>(null)
@@ -172,6 +190,7 @@ export function AgentChat({
   const [mode, setMode] = useState<'llm' | 'scripted'>('llm')
 
   const startSession = useCallback(async (): Promise<SessionView | null> => {
+    if (!hasWallet) return null
     setSessionError(null)
     setPreparedSummary(null)
     setPreparedCap(null)
@@ -181,7 +200,7 @@ export function AgentChat({
       // the one this browser created.
       let capDisplay = ''
       const result = await signMandate({
-        userId: userId as never,
+        userId: userId as UserId,
         intent,
         capMinor: BigInt(capMinor),
         onPrepared: (prepared) => {
@@ -190,6 +209,7 @@ export function AgentChat({
           capDisplay = prepared.capDisplay
           setPreparedSummary(prepared.readbackSummary)
           setPreparedCap(prepared.capDisplay)
+          setHasDevice(true)
         },
       })
       if (!result.ok) {
@@ -203,7 +223,7 @@ export function AgentChat({
       setSessionError(cause instanceof Error ? cause.message : 'The mandate flow failed.')
       return null
     }
-  }, [capMinor, intent, userId])
+  }, [capMinor, intent, userId, hasWallet])
 
   const send = useCallback(
     async (text: string, mode: Turn['mode'], sku?: string) => {
@@ -352,14 +372,17 @@ export function AgentChat({
           </label>
           <button
             type="button"
+            disabled={!hasWallet || busy}
             onClick={() => {
               void startSession()
             }}
             className="rounded-card border border-rule px-4 py-2 font-semibold"
           >
-            Create mandate
+            {hasDevice ? 'Create mandate' : 'Enrol this device'}
           </button>
         </div>
+
+        <SigningState hasWallet={hasWallet} hasDevice={hasDevice} />
 
         {sessionError !== null ? (
           <p role="alert" className="mt-4 text-sm text-blocked">

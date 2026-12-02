@@ -15,6 +15,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { forbidden, redirect } from 'next/navigation'
+import { listWalletsForUser } from '@countersign/db'
 
 import { agentDemoAllowed } from '@/lib/agent-session'
 import { BUYER_PERSONA, currentUser } from '@/lib/auth'
@@ -87,5 +88,15 @@ export default async function AgentPage() {
     )
   }
 
-  return <AgentChat displayName={buyer.displayName} email={buyer.email} userId={buyer.id} />
+  const wallets = await listWalletsForUser(buyer.id)
+  if (!wallets.ok) throw new Error(`Wallet lookup failed: ${wallets.error.code}`)
+  const hasWallet = wallets.value.some((wallet) => wallet.status === 'ACTIVE')
+  return (
+    <AgentChat
+      displayName={buyer.displayName}
+      email={buyer.email}
+      userId={buyer.id}
+      hasWallet={hasWallet}
+    />
+  )
 }

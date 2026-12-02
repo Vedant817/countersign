@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { requireBuyer } from '@/lib/auth'
 import { paypalClient } from '@/lib/paypal-client'
 import { startVault } from '@/lib/wallet-vault'
+import { walletNext } from '@/lib/wallet-next'
 
 export async function POST(request: Request) {
   const buyer = await requireBuyer()
@@ -32,11 +33,15 @@ export async function POST(request: Request) {
   }
 
   const base = new URL(request.url).origin
+  const form = await request.formData().catch(() => null)
+  const rawNext = form?.get('next')
+  const next = walletNext(typeof rawNext === 'string' ? rawNext : undefined)
+  const query = next === '/wallet' ? '' : `?next=${encodeURIComponent(next)}`
   const r = await startVault(
     {
       userId: buyer.value.id,
-      returnUrl: `${base}/api/wallet/vault/return`,
-      cancelUrl: `${base}/api/wallet/vault/cancel`,
+      returnUrl: `${base}/api/wallet/vault/return${query}`,
+      cancelUrl: `${base}/api/wallet/vault/cancel${query}`,
     },
     {
       createSetupToken: (b) => client.value.createSetupToken(b),

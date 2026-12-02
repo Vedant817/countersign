@@ -4,7 +4,7 @@ import { newId, type WalletId } from '@countersign/core'
 import { upsertWalletByToken } from '@countersign/db'
 
 import { requireBuyer } from '@/lib/auth'
-import { safeNextPath } from '@/lib/next-path'
+import { walletNext, walletReturnPath } from '@/lib/wallet-next'
 import { paypalClient } from '@/lib/paypal-client'
 import { finishVault } from '@/lib/wallet-vault'
 
@@ -61,27 +61,25 @@ function toVaultErrorCode(code: string): string {
 
 export async function GET(request: Request) {
   const base = new URL(request.url).origin
+  const destination = walletNext(new URL(request.url).searchParams.get('next') ?? undefined)
+  const errorPath = (code: string) => walletReturnPath(destination, ['vault_error', code])
 
   const buyer = await requireBuyer()
   if (!buyer.ok) {
     if (buyer.error.code === 'CS_UNAUTHENTICATED') {
-      const next = encodeURIComponent(safeNextPath('/wallet', '/wallet'))
+      const next = encodeURIComponent(walletReturnPath(destination))
       return clearVaultCookie(
         NextResponse.redirect(new URL(`/buyer-login?next=${next}`, base), 303),
       )
     }
     const code = toVaultErrorCode(buyer.error.code)
-    return clearVaultCookie(
-      NextResponse.redirect(new URL(`/wallet?vault_error=${code}`, base), 303),
-    )
+    return clearVaultCookie(NextResponse.redirect(new URL(errorPath(code), base), 303))
   }
 
   const url = new URL(request.url)
   const setupTokenId = url.searchParams.get('approval_token_id')
   if (!setupTokenId) {
-    return clearVaultCookie(
-      NextResponse.redirect(new URL('/wallet?vault_error=missing_token', base), 303),
-    )
+    return clearVaultCookie(NextResponse.redirect(new URL(errorPath('missing_token'), base), 303))
   }
 
   const expected = getCookie(request, 'cs_vault_setup')
@@ -89,9 +87,7 @@ export async function GET(request: Request) {
   const client = paypalClient()
   if (!client.ok) {
     const code = toVaultErrorCode(client.error.code)
-    return clearVaultCookie(
-      NextResponse.redirect(new URL(`/wallet?vault_error=${code}`, base), 303),
-    )
+    return clearVaultCookie(NextResponse.redirect(new URL(errorPath(code), base), 303))
   }
 
   const r = await finishVault(
@@ -115,10 +111,10 @@ export async function GET(request: Request) {
 
   if (!r.ok) {
     const code = toVaultErrorCode(r.error.code)
-    return clearVaultCookie(
-      NextResponse.redirect(new URL(`/wallet?vault_error=${code}`, base), 303),
-    )
+    return clearVaultCookie(NextResponse.redirect(new URL(errorPath(code), base), 303))
   }
 
-  return clearVaultCookie(NextResponse.redirect(new URL('/wallet?saved=1', base), 303))
+  // A successful save resumes the caller; failures/cancellation stay on Wallet with a retry link.
+  const target = destination === '/wallet' ? '/wallet?saved=1' : destination
+  return clearVaultCookie(NextResponse.redirect(new URL(target, base), 303))
 }

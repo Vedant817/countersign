@@ -11,6 +11,7 @@ import { redirect } from 'next/navigation'
 import { listWalletsForUser } from '@countersign/db'
 
 import { requireBuyer } from '@/lib/auth'
+import { walletNext, walletReturnPath } from '@/lib/wallet-next'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +26,7 @@ interface WalletPageProps {
     cancelled?: string | string[]
     error?: string | string[]
     vault_error?: string | string[]
+    next?: string | string[]
   }>
 }
 
@@ -52,9 +54,11 @@ function formatDate(date: Date): string {
 }
 
 export default async function WalletPage({ searchParams }: WalletPageProps) {
+  const params = await searchParams
+  const next = walletNext(params.next)
   const buyer = await requireBuyer()
   if (!buyer.ok) {
-    redirect('/buyer-login?next=/wallet')
+    redirect(`/buyer-login?next=${encodeURIComponent(walletReturnPath(next))}`)
   }
 
   const walletsRes = await listWalletsForUser(buyer.value.id)
@@ -63,7 +67,6 @@ export default async function WalletPage({ searchParams }: WalletPageProps) {
   }
   const wallets = walletsRes.value
 
-  const params = await searchParams
   const isSaved =
     params.saved === '1' || (Array.isArray(params.saved) && params.saved.includes('1'))
   const isCancelled =
@@ -87,9 +90,9 @@ export default async function WalletPage({ searchParams }: WalletPageProps) {
         <h1 className="text-3xl font-semibold tracking-tight">Wallet</h1>
         <Link
           className="text-sm text-ink-soft underline underline-offset-4 hover:text-ink"
-          href="/agent"
+          href={next === '/wallet' ? '/agent' : next}
         >
-          Agent chat
+          {next === '/wallet' || next === '/agent' ? 'Agent chat' : 'Continue'}
         </Link>
       </div>
       <p className="mt-3 text-sm text-ink-soft">
@@ -153,6 +156,7 @@ export default async function WalletPage({ searchParams }: WalletPageProps) {
       </section>
 
       <form action="/api/wallet/vault/start" className="mt-8" method="post">
+        <input type="hidden" name="next" value={next} />
         <button
           className="cursor-pointer rounded-card border border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-ink-soft"
           type="submit"

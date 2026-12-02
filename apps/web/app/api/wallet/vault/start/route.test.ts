@@ -44,6 +44,25 @@ beforeEach(() => {
 })
 
 describe('POST /api/wallet/vault/start', () => {
+  it.each(['/agent', 'https://evil.test', '//evil.test', '/\\evil.test'])(
+    'validates next before creating PayPal callback URLs: %s',
+    async (next) => {
+      await POST(new Request(URL, { method: 'POST', body: new URLSearchParams({ next }) }))
+      const query = next === '/agent' ? '?next=%2Fagent' : ''
+      expect(mockCreateSetupToken).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payment_source: {
+            paypal: expect.objectContaining({
+              experience_context: expect.objectContaining({
+                return_url: `${URL.replace('/start', '/return')}${query}`,
+                cancel_url: `${URL.replace('/start', '/cancel')}${query}`,
+              }),
+            }),
+          },
+        }),
+      )
+    },
+  )
   it('refuses an unauthenticated request with 401 and does not call createSetupToken', async () => {
     auth.requireBuyer.mockResolvedValue(
       err(

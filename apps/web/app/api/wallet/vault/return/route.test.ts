@@ -56,6 +56,31 @@ beforeEach(() => {
 })
 
 describe('GET /api/wallet/vault/return', () => {
+  it('resumes the validated destination alongside PayPal approval parameters', async () => {
+    const response = await GET(
+      req('?next=%2Fagent&approval_token_id=setup_123', 'cs_vault_setup=setup_123'),
+    )
+    expect(response.headers.get('location')).toBe('http://localhost/agent')
+    expect(response.headers.get('set-cookie')).toContain('Max-Age=0')
+  })
+  it.each(['https://evil.test', '//evil.test', '/\\evil.test'])(
+    'refuses an external callback destination %s',
+    async (next) => {
+      const response = await GET(
+        req(
+          `?next=${encodeURIComponent(next)}&approval_token_id=setup_123`,
+          'cs_vault_setup=setup_123',
+        ),
+      )
+      expect(response.headers.get('location')).toBe('http://localhost/wallet?saved=1')
+    },
+  )
+  it('preserves the validated next on failure so the buyer can retry', async () => {
+    const response = await GET(req('?next=%2Fagent'))
+    expect(response.headers.get('location')).toBe(
+      'http://localhost/wallet?next=%2Fagent&vault_error=missing_token',
+    )
+  })
   it('refuses an unauthenticated request with a redirect to buyer sign-in', async () => {
     auth.requireBuyer.mockResolvedValue(
       err(

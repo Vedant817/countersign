@@ -13,6 +13,8 @@ import { baseConfig } from '../../vitest.config.base'
 export default mergeConfig(
   baseConfig,
   defineConfig({
+    // Next preserves JSX for its compiler; Vitest must compile server-component render tests itself.
+    oxc: { jsx: { runtime: 'automatic' } },
     test: {
       name: 'web',
       root: import.meta.dirname,
