@@ -87,6 +87,7 @@ function where(page: Page): string {
 
 /** PayPal pre-renders transparent fields that Playwright's basic isVisible() considers visible. */
 async function displayed(locator: Locator): Promise<boolean> {
+  if (!(await locator.isVisible().catch(() => false))) return false
   return locator
     .evaluate(
       (element) => {
