@@ -13,7 +13,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { err, ok } from '@countersign/core'
 
 const agent = vi.hoisted(() => ({
-  agentDemoAllowed: vi.fn(),
   sessionMandatePort: vi.fn(),
   sessionSigner: vi.fn(),
 }))
@@ -72,7 +71,6 @@ async function read(
 
 beforeEach(() => {
   vi.clearAllMocks()
-  agent.agentDemoAllowed.mockReturnValue(true)
   agent.sessionMandatePort.mockReturnValue({})
   agent.sessionSigner.mockReturnValue({ sign: vi.fn() })
   auth.requireBuyer.mockResolvedValue(ok(BUYER))
@@ -159,7 +157,8 @@ describe('POST /api/agent/run — the ownership guards', () => {
     expect(token.mintAgentToken).not.toHaveBeenCalled()
   })
 
-  it('streams a run the buyer owns', async () => {
+  it('streams a run the buyer owns without a demo flag', async () => {
+    vi.stubEnv('COUNTERSIGN_AGENT_DEMO', '')
     const response = await POST(req())
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toMatch(/^text\/event-stream/)

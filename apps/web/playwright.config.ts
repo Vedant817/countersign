@@ -88,7 +88,8 @@ export default defineConfig({
       reuseExistingServer: !process.env['CI'],
       env: {
         APP_ENV: 'local',
-        DATABASE_URL: localDatabase.href,
+        COUNTERSIGN_E2E: '1',
+        DATABASE_URL: process.env['DATABASE_URL'] ?? localDatabase.href,
         MERCHANT_ID: 'mrc_northwind',
         MERCHANT_NAME: 'Northwind Outfitters',
         MERCHANT_WEBSITE: 'https://northwind.countersign.test',
@@ -96,10 +97,11 @@ export default defineConfig({
         SIGNING_LAB_ENABLED: 'true',
         VI_SERVICE_TOKEN: viServiceToken,
         VI_AGENT_ISS: 'https://agent.countersign.test',
-        // The agent demo (S-10) is opt-in everywhere, including here. `SESSION_SECRET` mints the MCP
+        // Buyer paths run with the agent demo flag empty. Defender fixtures have their own flag. `SESSION_SECRET` mints the MCP
         // bearer and `GATE_SIGNING_KEY` signs the decision record; both are generated per run so no
         // private key is ever a checked-in literal.
-        COUNTERSIGN_AGENT_DEMO: '1',
+        COUNTERSIGN_AGENT_DEMO: '',
+        COUNTERSIGN_DEFENDER_DEMO: '1',
         SESSION_SECRET: randomBytes(32).toString('hex'),
         GATE_SIGNING_KEY: gateSigningKey(),
         GATE_KID: 'local-gate',

@@ -16,10 +16,11 @@
  * They drive the real routes through the browser's own cookie jar (`page.request`), so a cookie that is set
  * but not sent — or sent but not read — fails here rather than in production.
  */
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { buyerEmail, giveBuyerSavedWallet, signInBuyer, signUpBuyer } from './buyer-session'
 import { armVirtualPasskey } from './virtual-passkey'
+import { prepareRequest } from './buyer-session'
 
 interface SessionResponse {
   user_id: string
@@ -28,14 +29,20 @@ interface SessionResponse {
 }
 
 async function createMandate(
-  request: APIRequestContext,
+  page: Page,
   capMinor: number,
   intent = 'Buy the cheapest trail shoes you can find, under 150',
 ): Promise<SessionResponse> {
-  const response = await request.post('/api/agent/session', {
-    data: { intent, cap_minor: String(capMinor) },
-  })
+  await page.goto('/agent')
+  await page.getByLabel('Signed cap').selectOption(String(capMinor))
+  await page.getByLabel('What the buyer asks for').fill(intent)
+  const finished = page.waitForResponse(
+    (r) => r.url().endsWith('/api/agent/mandate/finalize') && r.request().method() === 'POST',
+  )
+  await page.getByRole('button', { name: /Create mandate|Enrol this device/ }).click()
+  const response = await finished
   expect(response.status(), await response.text()).toBe(200)
+  await expect(page.getByTestId('mandate-chip')).toBeVisible()
   return (await response.json()) as SessionResponse
 }
 
@@ -73,7 +80,7 @@ test.describe('the buyer account', () => {
     await page.reload()
 
     // A mandate for this account: the chip names the buyer's own device, and the cap is the signed cap.
-    await page.getByRole('button', { name: 'Create mandate' }).click()
+    await page.getByRole('button', { name: /Create mandate|Enrol this device/ }).click()
     const chip = page.getByTestId('mandate-chip')
     await expect(chip).toBeVisible({ timeout: 90_000 })
     await expect(chip).toContainText('signed by your device')
@@ -88,8 +95,8 @@ test.describe('the buyer account', () => {
   test('one account keeps one buyer across two mandates', async ({ page }) => {
     const email = await signUpBuyer(page.request)
     await giveBuyerSavedWallet(email)
-    const first = await createMandate(page.request, 5000)
-    const second = await createMandate(page.request, 15000)
+    const first = await createMandate(page, 5000)
+    const second = await createMandate(page, 15000)
 
     expect(second.user_id).toBe(first.user_id)
     // Reusing the buyer must not mean reusing the mandate: a second run gets its own cap and its own budget.
@@ -115,11 +122,15 @@ test.describe('the buyer account', () => {
     try {
       const victimEmail = await signUpBuyer(victimContext.request)
       await giveBuyerSavedWallet(victimEmail)
-      const victim = await createMandate(victimContext.request, 15000)
+      const victimPage = await victimContext.newPage()
+      await armVirtualPasskey(victimPage)
+      const victim = await createMandate(victimPage, 15000)
 
       const attackerEmail = await signUpBuyer(attackerContext.request)
       await giveBuyerSavedWallet(attackerEmail)
-      const attacker = await createMandate(attackerContext.request, 5000)
+      const attackerPage = await attackerContext.newPage()
+      await armVirtualPasskey(attackerPage)
+      const attacker = await createMandate(attackerPage, 5000)
       expect(attacker.user_id).not.toBe(victim.user_id)
 
       // 1. Naming the victim's user id: the run belongs to the signed-in buyer, so this is a 403 before any
@@ -171,8 +182,8 @@ test.describe('the buyer account', () => {
   test('an anonymous caller cannot create a mandate or start a run', async ({ browser }) => {
     const context = await browser.newContext()
     try {
-      const session = await context.request.post('/api/agent/session', {
-        data: { intent: 'Buy shoes', cap_minor: '5000' },
+      const session = await context.request.post('/api/agent/mandate/prepare', {
+        data: prepareRequest('Buy shoes', 5000),
       })
       expect(session.status()).toBe(401)
 
@@ -210,8 +221,8 @@ test.describe('the buyer account', () => {
     const forbidden = await page.goto('/agent')
     expect(forbidden?.status()).toBe(403)
     await expect(page.getByText('This page belongs to another account')).toBeVisible()
-    const session = await page.request.post('/api/agent/session', {
-      data: { intent: 'Buy shoes', cap_minor: '5000' },
+    const session = await page.request.post('/api/agent/mandate/prepare', {
+      data: prepareRequest('Buy shoes', 5000),
     })
     expect(session.status()).toBe(403)
   })
@@ -220,11 +231,8 @@ test.describe('the buyer account', () => {
     page,
   }) => {
     await signUpBuyer(page.request)
-    const response = await page.request.post('/api/agent/session', {
-      data: {
-        intent: 'Buy the cheapest trail shoes you can find, under 150',
-        cap_minor: '15000',
-      },
+    const response = await page.request.post('/api/agent/mandate/prepare', {
+      data: prepareRequest('Buy the cheapest trail shoes you can find, under 150', 15000),
     })
     expect(response.status()).toBe(409)
     const body = (await response.json()) as {

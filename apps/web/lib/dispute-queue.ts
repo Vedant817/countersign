@@ -51,7 +51,11 @@ export const DISPUTE_QUEUE_LIMIT = 25
  * `NODE_ENV=production`, so the demo branch cannot be reached in a deployed build even with the flag on.
  */
 export function disputesUseDemoView(): boolean {
-  return process.env.COUNTERSIGN_AGENT_DEMO === '1' && process.env.NODE_ENV !== 'production'
+  return (
+    (process.env['COUNTERSIGN_DEFENDER_DEMO'] === '1' ||
+      process.env.COUNTERSIGN_AGENT_DEMO === '1') &&
+    process.env.NODE_ENV !== 'production'
+  )
 }
 
 /** What the page needs to say about one dispute, and nothing it cannot source from a column. */

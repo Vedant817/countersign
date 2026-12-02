@@ -282,6 +282,14 @@ describeWithDb('loadDisputeQueue', () => {
 })
 
 describe('disputesUseDemoView', () => {
+  it('keeps Defender fixtures available with their own flag and no agent flag', () => {
+    vi.stubEnv('COUNTERSIGN_AGENT_DEMO', '')
+    vi.stubEnv('COUNTERSIGN_DEFENDER_DEMO', '1')
+    vi.stubEnv('NODE_ENV', 'development')
+    expect(disputesUseDemoView()).toBe(true)
+    vi.stubEnv('NODE_ENV', 'production')
+    expect(disputesUseDemoView()).toBe(false)
+  })
   afterEach(() => {
     vi.unstubAllEnvs()
   })

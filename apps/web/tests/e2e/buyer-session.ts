@@ -1,3 +1,4 @@
+import { createHash, generateKeyPairSync } from 'node:crypto'
 /**
  * A real buyer account for the E2E suites — D-060.
  *
@@ -61,7 +62,7 @@ export async function signInBuyer(page: Page, email: string): Promise<void> {
 /**
  * An e2e-only fixture standing in for the PayPal vault approval step, which needs a real PayPal buyer and
  * cannot run in CI. Inserts one active PayPal wallet row for the buyer in the test database so
- * `/api/agent/session` can provision a mandate without returning 409 CS_CONFLICT.
+ * `/api/agent/mandate/prepare` can provision a mandate without returning 409 CS_CONFLICT.
  */
 export async function giveBuyerSavedWallet(email: string): Promise<void> {
   const userResult = await findUserByEmail(email)
@@ -85,4 +86,14 @@ export async function giveBuyerSavedWallet(email: string): Promise<void> {
       payer_email: email,
       status: 'ACTIVE',
     })
+}
+
+/** Public request material for refusal checks; never authorizes a payment. */
+export function prepareRequest(intent: string, capMinor: number) {
+  const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+  const jwk = publicKey.export({ format: 'jwk' })
+  const thumbprint = createHash('sha256')
+    .update(JSON.stringify({ crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y }))
+    .digest('base64url')
+  return { intent, cap_minor: capMinor, deviceKid: `dev_${thumbprint}`, devicePublicJwk: jwk }
 }

@@ -23,11 +23,9 @@
  * `llm` falling back to `scripted` is deliberate and is announced in the stream (`error` + `thought`
  * events), never silent: a demo that quietly stops using the model is a demo that lies about itself.
  *
- * ## Local only
+ * ## Buyer authority
  *
- * The same `COUNTERSIGN_AGENT_DEMO=1` gate as the session route, plus a buyer sign-in (D-060). The gate
- * mints a bearer and spends a mandate; it is not a production surface, and the sign-in is what decides
- * whose mandate it spends.
+ * Requires buyer sign-in and ownership of both mandate and agent. No demo flag grants authority.
  */
 import {
   csError,
@@ -48,7 +46,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { merchantMcpUrl } from '@/app/api/mcp/[transport]/endpoint'
-import { sessionMandatePort, sessionSigner, agentDemoAllowed } from '@/lib/agent-session'
+import { sessionMandatePort, sessionSigner } from '@/lib/agent-session'
 import { requireBuyer } from '@/lib/auth'
 import { guardRunUser, requireOwnedAgent, requireOwnedMandate } from '@/lib/session'
 import { languageModel } from '@/lib/llm'
@@ -70,20 +68,6 @@ const requestSchema = z
   .strict()
 
 export async function POST(request: Request): Promise<Response> {
-  if (!agentDemoAllowed()) {
-    return NextResponse.json(
-      toBody(
-        csError(
-          'CS_FORBIDDEN',
-          'The agent demo is available only when COUNTERSIGN_AGENT_DEMO=1 and NODE_ENV is not production.',
-          undefined,
-          { userMessage: 'The live agent demo is not enabled on this deployment.' },
-        ),
-      ),
-      { status: 403 },
-    )
-  }
-
   let raw: unknown
   try {
     raw = await request.json()

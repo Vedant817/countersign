@@ -228,14 +228,6 @@ export interface FinalizeAgentSessionInput {
 export async function prepareAgentSession(
   input: PrepareAgentSessionInput,
 ): Promise<Result<PreparedAgentSession, CsError>> {
-  if (!agentDemoAllowed()) {
-    return err(
-      csError(
-        'CS_FORBIDDEN',
-        'The agent demo is available only when COUNTERSIGN_AGENT_DEMO=1 and NODE_ENV is not production.',
-      ),
-    )
-  }
   const config = readServiceConfig()
   if (config === null) {
     return err(
@@ -604,14 +596,6 @@ export async function prepareAgentSession(
 export async function finalizeAgentSession(
   input: FinalizeAgentSessionInput,
 ): Promise<Result<AgentSession, CsError>> {
-  if (!agentDemoAllowed()) {
-    return err(
-      csError(
-        'CS_FORBIDDEN',
-        'The agent demo is available only when COUNTERSIGN_AGENT_DEMO=1 and NODE_ENV is not production.',
-      ),
-    )
-  }
   const config = readServiceConfig()
   if (config === null) {
     return err(

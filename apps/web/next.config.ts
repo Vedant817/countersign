@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // A second local E2E server must not share the running developer server's lock/output.
+  distDir: process.env['COUNTERSIGN_E2E'] === '1' ? '.next-e2e' : '.next',
   reactStrictMode: true,
 
   /**

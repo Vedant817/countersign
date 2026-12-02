@@ -34,6 +34,19 @@ import { expect, test } from '@playwright/test'
 import { giveBuyerSavedWallet, signUpBuyer } from './buyer-session'
 import { armVirtualPasskey } from './virtual-passkey'
 
+test('a buyer with no wallet can visit Wallet and return to agent', async ({ page }) => {
+  await signUpBuyer(page.request)
+  await page.goto('/agent')
+  await expect(page.getByTestId('no-wallet')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Enrol this device' })).toBeDisabled()
+  await page.getByRole('link', { name: 'Save a PayPal payment method' }).click()
+  await expect(page).toHaveURL(/\/wallet\?next=\/agent/)
+  await expect(page.locator('input[name="next"]')).toHaveValue('/agent')
+  await page.locator('#main').getByRole('link', { name: 'Agent chat', exact: true }).click()
+  await expect(page).toHaveURL(/\/agent$/)
+  await expect(page.getByTestId('no-wallet')).toBeVisible()
+})
+
 test.describe('S-10 agent chat', () => {
   // A mandate belongs to an account, and the surface is closed without one (D-060). Each test gets its own
   // address because `users.email` is UNIQUE and these run against one database.
@@ -60,7 +73,7 @@ test.describe('S-10 agent chat', () => {
     // read-back names the items this sentence authorises, and the agent shops inside them.
     const sentence = 'Buy the cheapest trail shoes you can find, under 150'
     await page.getByLabel('What the buyer asks for').fill(sentence)
-    await page.getByRole('button', { name: 'Create mandate' }).click()
+    await page.getByRole('button', { name: /Create mandate|Enrol this device/ }).click()
 
     const chip = page.getByTestId('mandate-chip')
     await expect(chip).toBeVisible({ timeout: 90_000 })
@@ -68,6 +81,7 @@ test.describe('S-10 agent chat', () => {
     // The read-back is the compiler's template, so it names a real limit rather than a placeholder.
     await expect(chip).toContainText('$150.00')
 
+    await page.getByRole('button', { name: 'Scripted', exact: true }).click()
     await page.getByLabel('Message the agent').fill(sentence)
     await page.getByRole('button', { name: 'Send' }).click()
 
@@ -82,7 +96,7 @@ test.describe('S-10 agent chat', () => {
   }) => {
     await page.goto('/agent')
 
-    await page.getByRole('button', { name: 'Create mandate' }).click()
+    await page.getByRole('button', { name: /Create mandate|Enrol this device/ }).click()
     await expect(page.getByTestId('mandate-chip')).toBeVisible({ timeout: 90_000 })
 
     await page.getByRole('button', { name: /Try the injected listing/ }).click()
@@ -110,7 +124,7 @@ test.describe('S-10 agent chat', () => {
       }
     })
 
-    await page.getByRole('button', { name: 'Create mandate' }).click()
+    await page.getByRole('button', { name: /Create mandate|Enrol this device/ }).click()
 
     const chip = page.getByTestId('mandate-chip')
     await expect(chip).toBeVisible({ timeout: 90_000 })

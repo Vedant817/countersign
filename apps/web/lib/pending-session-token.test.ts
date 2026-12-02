@@ -153,7 +153,7 @@ describe('the pending session token', () => {
 describe('finalizeAgentSession and the prepare id in the token', () => {
   beforeEach(() => {
     process.env['SESSION_SECRET'] = SECRET
-    process.env['COUNTERSIGN_AGENT_DEMO'] = '1'
+    delete process.env['COUNTERSIGN_AGENT_DEMO']
     process.env['VI_SERVICE_URL'] = 'https://vi.test'
     process.env['VI_SERVICE_TOKEN'] = 'test-token'
     viStub.finalizeL2.mockResolvedValue({

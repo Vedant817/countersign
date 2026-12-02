@@ -5,7 +5,7 @@ import { signInMerchant } from './merchant-session'
 /**
  * `/disputes` in the branch the e2e environment can reach.
  *
- * `playwright.config.ts` sets `COUNTERSIGN_AGENT_DEMO=1` and runs `next dev`, so this suite exercises the
+ * `playwright.config.ts` sets `COUNTERSIGN_DEFENDER_DEMO=1` and runs `next dev`, so this suite exercises the
  * **demo** branch: the fixtures, labelled. The other branch - the one `next start` always serves, because
  * `NODE_ENV=production` turns the demo off regardless of the flag - is covered by
  * `apps/web/lib/dispute-queue.test.ts`, which asserts the decision and reads real rows from Postgres.
