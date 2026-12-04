@@ -1,3 +1,209 @@
+# CI run 90 repair — 4 December 2026 (IST)
+
+Branch: prod/real-users. Frozen main: eb05a31. No deployment.
+
+Authenticated `gh run view 46939704484 --log-failed` identified the actual failing test:
+
+```text
+FAIL test/repos.login-attempts.live.test.ts
+yields exactly 5 allowed from 20 concurrent calls with Promise.all on one key
+Error: consumeLoginAttempt failed to return a row for key: rate-limit-live-test-concurrent
+Test Files 1 failed | 14 passed (15)
+Tests 1 failed | 133 passed (134)
+Process completed with exit code 1.
+```
+
+The migrate and seed steps had succeeded. This was a PostgreSQL statement-snapshot race in the
+login limiter: ON CONFLICT sees a committed conflicting insert that the CTE fallback SELECT cannot
+yet see. A fresh read supplies the blocked verdict without spending an attempt or extending the window.
+The regression uses a held transaction and pg_blocking_pids to force this interleaving; running it
+against the original repository code reproduced the same error, exit 1. No tests were weakened.
+
+Reproduced job on a second new, empty PostgreSQL 17 database (Node 24, no merchant overrides):
+
+```text
+pnpm db:migrate: exit 0
+[✓] migrations applied successfully!
+pnpm db:migrate (again): exit 0
+[✓] migrations applied successfully!
+pnpm db:seed: exit 0
+db:seed complete (idempotent)
+  users: 3; products: 24
+pnpm db:seed (again): exit 0
+db:seed complete (idempotent)
+  users: 3; products: 24
+pnpm --filter @countersign/db exec vitest run: exit 0
+Test Files 15 passed (15)
+Tests 135 passed (135)
+Money column assertion: PASS, exit 0
+```
+
+The seed already works deterministically and idempotently with the CI environment; no seed change
+or merchant override was needed. Application database contents were not reset; the job and browser
+reproductions use newly named databases. Pre-commit gate tails and hosted CI results follow below.
+
+## Task A pre-commit checks (Node v24.23.0)
+
+Configuration loaded from .env.local without printing credentials. Full tests received the configured database; Playwright used an owned fresh database on ports 3100/8100. Build explicitly set NODE_ENV=production. Formatting failed only on the protected untracked scripts/check-ids.mjs.
+
+### typecheck: exit 0
+
+```text
+packages/orders typecheck$ tsc --noEmit
+packages/defender typecheck: Done
+packages/verifier typecheck$ tsc --noEmit
+packages/evals typecheck$ tsc --noEmit
+packages/evals typecheck: Done
+packages/orders typecheck: Done
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+$ pnpm -r typecheck
+```
+
+### lint: exit 0
+
+```text
+  60:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  63:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  66:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  67:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 18 problems (0 errors, 18 warnings)
+
+money-discipline: clean (227 files across 15 roots)
+$ eslint . && node scripts/check-money-discipline.mjs
+```
+
+### format: exit 1
+
+```text
+Checking formatting...
+$ prettier --check .
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+```
+
+### tests: exit 0
+
+```text
+stderr | app/api/auth/merchant-signup/route.test.ts > POST /api/auth/merchant-signup > answers 503 when the rate limit check throws and calls neither registerMerchant nor startSession
+Merchant sign-up rate limit check failed; failing closed.
+
+stderr | app/api/auth/signup/route.test.ts > POST /api/auth/signup > answers 503 when the rate limit check fails closed
+Login rate limit check failed; failing closed.
+
+stderr | lib/defender-demo.test.ts > the render cache > holds one render per origin, because the QR payload carries the origin (8.3)
+[defender-demo] the model draft did not pass: LLM_UNAVAILABLE The model could not be reached while drafting the evidence note, so nothing was drafted and nothing will be filed from it. Cause: Failed after 3 attempts. Last error: AI_APICallError: Too Many Request — using the deterministic template (EC-LLM-1)
+
+stderr | lib/defender-demo.test.ts > the render cache > holds one render per origin, because the QR payload carries the origin (8.3)
+[defender-demo] the model draft did not pass: LLM_UNAVAILABLE The model could not be reached while drafting the evidence note, so nothing was drafted and nothing will be filed from it. Cause: Failed after 3 attempts. Last error: AI_APICallError: Too Many Request — using the deterministic template (EC-LLM-1)
+
+stderr | lib/defender-demo.test.ts > the render cache > reads the packet row for the origin the page is served from (8.3)
+[defender-demo] the model draft did not pass: LLM_UNAVAILABLE The model could not be reached while drafting the evidence note, so nothing was drafted and nothing will be filed from it. Cause: Failed after 3 attempts. Last error: AI_APICallError: Too Many Request — using the deterministic template (EC-LLM-1)
+```
+
+Summary from the same output:
+
+```text
+ Test Files  178 passed (178)
+      Tests  3463 passed (3463)
+```
+
+### e2e-migrate: exit 0
+
+```text
+No config path provided, using default 'drizzle.config.ts'
+Reading config file 'C:\Users\vedan\Documents\Resources\Code\countersign\packages\db\drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[✓] migrations applied successfully!$ pnpm --filter @countersign/db migrate
+$ drizzle-kit migrate
+```
+
+### playwright: exit 0
+
+```text
+  ok 33 [chromium] › tests\e2e\user-journey.spec.ts:55:1 › malformed checkout returns a controlled client error (22ms)
+  ok 34 [chromium] › tests\e2e\user-journey.spec.ts:61:1 › digital-only checkout has no physical address or shipping charge (974ms)
+  ok 35 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (977ms)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (1.3s)
+
+  36 passed (2.0m)
+$ playwright test
+[WebServer] INFO:     Started server process [25908]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8100 (Press CTRL+C to quit)
+(node:14144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [defender-demo] the model draft did not pass: LLM_UNAVAILABLE The model could not be reached while drafting the evidence note, so nothing was drafted and nothing will be filed from it. Cause: Failed after 3 attempts. Last error: AI_APICallError: Too Many Request — using the deterministic template (EC-LLM-1)
+```
+
+### secret-scan: exit 0
+
+```text
+    ░    gitleaks
+
+11:57AM INF scanned ~81719520 bytes (81.72 MB) in 5.45s
+11:57AM INF no leaks found
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+11:57AM INF 598 commits scanned.
+11:57AM INF scanned ~742502857 bytes (742.50 MB) in 47.9s
+11:57AM INF no leaks found
+```
+
+Summary from the same output:
+
+```text
+11:57AM INF no leaks found
+11:57AM INF no leaks found
+```
+
+### build: exit 0
+
+```text
+apps/web build: ├ ƒ /shop/checkout/[id]
+apps/web build: ├ ƒ /signup
+apps/web build: ├ ƒ /status
+apps/web build: ├ ƒ /v/[packetId]
+apps/web build: ├ ƒ /v/[packetId]/download
+apps/web build: ├ ƒ /v/[packetId]/verify-now
+apps/web build: └ ƒ /wallet
+apps/web build:
+apps/web build:
+apps/web build: ○  (Static)   prerendered as static content
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build:
+apps/web build: Done
+$ pnpm -r build
+```
+
+Summary from the same output:
+
+```text
+packages/orders build: Done
+packages/verifier build: Done
+packages/orchestrator build: Done
+apps/worker build: Done
+apps/web build: Done
+```
+
 # Real-user cleanup, priority f part 1 — 2 December 2026 (IST)
 
 Scope: prod/real-users only. Local/remote main were checked at frozen eb05a31. No deployment or new PayPal payment is claimed by this task. Protected untracked scratch paths were left untouched.

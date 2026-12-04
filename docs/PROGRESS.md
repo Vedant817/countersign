@@ -1,3 +1,15 @@
+## 4 December 2026 (IST): CI run 90 repair
+
+Run 46939704484 failed in the concurrent login limiter test, after migrations and both seeds passed.
+An INSERT conflict could become visible to ON CONFLICT after the statement snapshot while remaining
+invisible to its fallback SELECT. The limiter now reads a fresh snapshot only for that blocked case;
+blocked calls still do not increment the count or extend the window. A live PostgreSQL regression holds
+an uncommitted insert until pg_blocking_pids proves the competing call is waiting. It reproduces the
+original failure (exit 1) and passes with the fix. On another fresh PostgreSQL 17 database with no
+merchant overrides: migrate twice, seed twice, all 135 package tests, and the money-column assertion
+pass (all exits 0). The deterministic seed required no change. Full pre-commit gates are recorded in
+FINAL_REPORT.md. Work remains on prod/real-users; main stays frozen at eb05a31.
+
 ## 2 December 2026 (IST): priority f part 1 — real-user cleanup
 
 On prod/real-users: merchant/store identity is seeded deterministically and shared with browser setup; no fallback merchant, seed device, wallet token or wallet cap is created. Local startup always seeds and reports actual PayPal credential presence. Production fixture renderers/readers and packet selection fail closed. Real queues retain stored webhook/dispute data. Compiler eval accepts an actual buyer session from a local file, while legacy agent eval CLIs stop for the documented browser approval step.

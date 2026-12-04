@@ -15,7 +15,7 @@ beforeDatabase(async () => {
  *  - 20 concurrent calls yield exactly 5 allowed
  *  - Pruning removes only expired rows
  */
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { closeDb, db } from '../src/client'
@@ -143,6 +143,47 @@ describe.skipIf(!hasDatabase)(
         .from(loginAttempts)
         .where(eq(loginAttempts.key, CONCURRENT_KEY))
       expect(rows[0]?.count).toBe(5)
+    })
+
+    it('blocks when a conflicting insert commits after the statement snapshot', async () => {
+      await resetLoginAttempts(db(), CONCURRENT_KEY)
+      const baseNow = 1_700_000_000_000
+      let pending: Promise<{ allowed: boolean; retryAfterSec: number }> | undefined
+      await db().transaction(async (tx) => {
+        await tx.insert(loginAttempts).values({
+          key: CONCURRENT_KEY,
+          count: LIMIT,
+          reset_at: new Date(baseNow + WINDOW_MS),
+        })
+        const owners = await tx.execute<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`)
+        const owner = owners[0]!.pid
+        pending = consumeLoginAttempt(db(), CONCURRENT_KEY, baseNow, LIMIT, WINDOW_MS)
+        // Hold the uncommitted insert until the competing upsert has taken its
+        // snapshot and is waiting on us. This forces the CI race without timing luck.
+        const deadline = Date.now() + 5000
+        let waiting = false
+        while (Date.now() < deadline) {
+          const locks = await tx.execute<{ waiting: boolean }>(sql`
+            SELECT EXISTS (
+              SELECT 1 FROM pg_stat_activity
+              WHERE ${owner} = ANY(pg_blocking_pids(pid))
+            ) AS waiting
+          `)
+          if (locks[0]?.waiting) {
+            waiting = true
+            break
+          }
+          await tx.execute(sql`SELECT pg_sleep(0.01)`)
+        }
+        expect(waiting, 'the competing upsert must wait for the uncommitted insert').toBe(true)
+      })
+      expect(await pending).toEqual({ allowed: false, retryAfterSec: WINDOW_MS / 1000 })
+      const rows = await db()
+        .select()
+        .from(loginAttempts)
+        .where(eq(loginAttempts.key, CONCURRENT_KEY))
+      expect(rows[0]?.count).toBe(LIMIT)
+      expect(rows[0]?.reset_at.getTime()).toBe(baseNow + WINDOW_MS)
     })
 
     it('prunes only expired rows', async () => {

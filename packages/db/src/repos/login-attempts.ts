@@ -17,7 +17,7 @@ export interface LoginAttemptVerdict {
 /**
  * Spend one login attempt under an atomic fixed-window rate limiter.
  *
- * ONE atomic SQL statement (INSERT ... ON CONFLICT (key) DO UPDATE) that:
+ * An atomic SQL statement (INSERT ... ON CONFLICT (key) DO UPDATE) that:
  *  - resets count to 1 and reset_at to now+window if the row's reset_at <= now
  *  - otherwise increments count only if count < limit
  *  - returns count and reset_at
@@ -62,9 +62,20 @@ export async function consumeLoginAttempt(
   `
 
   const rows = await db.execute<{ count: number; reset_at: Date | string; allowed: boolean }>(query)
-  const row = (
+  let row = (
     rows as unknown as Array<{ count: number; reset_at: Date | string; allowed: boolean }>
   )[0]
+  // ON CONFLICT can wait for an insert committed after this statement's snapshot.
+  // If that row is already at the limit, the upsert returns nothing and the CTE's
+  // fallback SELECT cannot see it either. Read in a fresh statement snapshot;
+  // this call was blocked and must not spend another attempt or extend the window.
+  if (!row) {
+    const blocked = await db
+      .select({ count: loginAttempts.count, reset_at: loginAttempts.reset_at })
+      .from(loginAttempts)
+      .where(eq(loginAttempts.key, key))
+    if (blocked[0]) row = { ...blocked[0], allowed: false }
+  }
   if (!row) {
     throw new Error(`consumeLoginAttempt failed to return a row for key: ${key}`)
   }
