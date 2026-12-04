@@ -5,6 +5,9 @@
  * the transport is removed — the sample identities, the sample item and wallet, and the one check that
  * keeps them out of a deployed application. `lib/agent-session.ts` no longer imports from here.
  */
+import { csError, isCsErrorCode } from '@countersign/core'
+import { publicError } from '@/lib/route-boundary'
+
 export const USER_ID = 'usr_demo_user'
 export const AGENT_ID = 'agt_lab_device_sign'
 export const DEVICE_ID = 'dev_lab_device_sign'
@@ -40,11 +43,13 @@ const CLIENT_STATUS: Record<string, number> = {
 }
 
 export function failure(status: number, code: string, message: string): Response {
-  return Response.json({ error: { code, message } }, { status })
+  return Response.json(publicError(csError(isCsErrorCode(code) ? code : 'CS_INTERNAL', message)), {
+    status: status === 500 ? 502 : status,
+  })
 }
 
-export function failureResponse(code: string, message: string): Response {
-  return failure(CLIENT_STATUS[code] ?? 502, code, message)
+export function failureResponse(code: string, _message: string): Response {
+  return failure(CLIENT_STATUS[code] ?? 502, code, 'The signing service refused the request.')
 }
 
 export async function readJson(request: Request): Promise<unknown> {

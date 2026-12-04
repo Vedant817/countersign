@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { requestOrigin, requireSameOrigin } from './same-origin'
 
@@ -9,6 +9,40 @@ function request(input: { url?: string; headers?: Record<string, string> } = {})
 }
 
 describe('requireSameOrigin', () => {
+  it('does not accept a browser cross-site request with a missing Origin', () => {
+    expect(requireSameOrigin(request({ headers: { 'sec-fetch-site': 'cross-site' } }))?.code).toBe(
+      'CS_FORBIDDEN',
+    )
+  })
+  it('pins production CSRF checks to the configured public origin, ignoring forged proxy headers', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('PUBLIC_BASE_URL', 'https://trusted.example.test')
+    try {
+      expect(
+        requireSameOrigin(
+          request({
+            headers: {
+              origin: 'https://attacker.example.test',
+              'x-forwarded-host': 'attacker.example.test',
+              'x-forwarded-proto': 'https',
+            },
+          }),
+        )?.code,
+      ).toBe('CS_FORBIDDEN')
+      expect(
+        requireSameOrigin(
+          request({
+            headers: {
+              origin: 'https://trusted.example.test',
+              'x-forwarded-host': 'attacker.example.test',
+            },
+          }),
+        ),
+      ).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
   it('allows a request with no Origin header, because a browser always sends one and curl never does', () => {
     expect(requireSameOrigin(request())).toBeNull()
   })

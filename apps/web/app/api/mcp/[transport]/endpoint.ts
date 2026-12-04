@@ -22,22 +22,28 @@
  * the two would need a configurable base URL; this one does not, and inventing an env var nothing reads
  * would be the half-feature the audit is trying to remove.
  *
- * ## Why there is no transport whitelist here
- *
- * `[transport]` is a pass-through to `mcp-handler`, which serves the Streamable HTTP mount at `/http` and
- * the legacy SSE mount at `/sse`. A list of allowed values in this file would be configuration nothing
- * reads — the route does not check it — and that is the failure mode this audit keeps removing. The agent
- * uses {@link MERCHANT_MCP_PATH}; everything else about the segment stays the handler's business.
+ * Transport values and bounded legacy session ids are validated by routeBoundary.
  */
+import { csError } from '@countersign/core'
+
 export const MERCHANT_MCP_PATH = '/api/mcp/http'
 
-/**
- * The absolute URL of the merchant MCP, from the request's own origin.
- *
- * `origin` is `request.url` — the public origin the client used, which behind a proxy is the one that
- * answers. Building it here rather than from `headers().host` keeps the two routes in agreement about what
- * "here" means.
- */
+/** Pin production self-calls to the configured public origin, never an incoming Host header. */
 export function merchantMcpUrl(origin: string): string {
-  return new URL(MERCHANT_MCP_PATH, origin).toString()
+  try {
+    const base = new URL(
+      process.env['NODE_ENV'] === 'production' ? (process.env['PUBLIC_BASE_URL'] ?? '') : origin,
+    )
+    if (base.username || base.password || !['http:', 'https:'].includes(base.protocol))
+      throw new Error('invalid MCP origin')
+    if (
+      process.env['NODE_ENV'] === 'production' &&
+      base.protocol !== 'https:' &&
+      !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)
+    )
+      throw new Error('insecure MCP origin')
+    return new URL(MERCHANT_MCP_PATH, base.origin).toString()
+  } catch {
+    throw csError('CS_INTERNAL', 'The merchant service origin is not configured correctly.')
+  }
 }

@@ -191,7 +191,7 @@ describe('POST /api/orders/[id]/capture', () => {
       err(csError('CS_INTERNAL', 'PayPal is not configured: PAYPAL_CLIENT_ID unset')),
     )
     const { status, body } = await read(await POST(req(BODY), CONTEXT))
-    expect(status).toBe(500)
+    expect(status).toBe(502)
     expect(body.error?.code).toBe('CS_INTERNAL')
     expect(orderOps.captureShipmentForMerchant).not.toHaveBeenCalled()
   })

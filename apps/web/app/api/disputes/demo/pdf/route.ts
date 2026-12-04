@@ -12,7 +12,7 @@ import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 
-import { HTTP_STATUS_BY_ERROR_CODE } from '@countersign/core'
+import { csError, HTTP_STATUS_BY_ERROR_CODE } from '@countersign/core'
 
 import { disputesUseDemoView } from '@/lib/dispute-queue'
 import { requireMerchant } from '@/lib/auth'
@@ -28,8 +28,7 @@ async function handleGET(request: Request): Promise<NextResponse> {
   if (!disputesUseDemoView()) {
     return NextResponse.json(
       {
-        error:
-          'The Defender demo is off here: it needs COUNTERSIGN_DEFENDER_FIXTURES=1 and non-production.',
+        ...toBody(csError('CS_FORBIDDEN', 'The evidence fixture is unavailable.')),
       },
       { status: 403 },
     )
@@ -45,10 +44,9 @@ async function handleGET(request: Request): Promise<NextResponse> {
   }
   const caseParam = new URL(request.url).searchParams.get('case') ?? ''
   if (!isCaseId(caseParam)) {
-    return NextResponse.json(
-      { error: `Unknown case "${caseParam}". Known cases: ${CASE_IDS.join(', ')}.` },
-      { status: 400 },
-    )
+    return NextResponse.json(toBody(csError('CS_VALIDATION', 'The evidence case is invalid.')), {
+      status: 400,
+    })
   }
 
   const h = await headers()
@@ -62,8 +60,7 @@ async function handleGET(request: Request): Promise<NextResponse> {
   if (pdf === null) {
     return NextResponse.json(
       {
-        error:
-          'This case files nothing, so it has no packet. Only the unauthorised case renders one.',
+        ...toBody(csError('CS_NOT_FOUND', 'The evidence packet was not found.')),
       },
       { status: 404 },
     )

@@ -97,7 +97,13 @@ export async function currentUser(
 
   const loginAtSec = session.value.loginAtSec
   const nowSec = Math.floor(Date.now() / 1000)
-  if (typeof loginAtSec !== 'number' || nowSec - loginAtSec > SESSION_MAX_AGE_SECONDS) {
+  if (
+    typeof loginAtSec !== 'number' ||
+    !Number.isSafeInteger(loginAtSec) ||
+    loginAtSec < 0 ||
+    loginAtSec > nowSec + 5 ||
+    nowSec - loginAtSec > SESSION_MAX_AGE_SECONDS
+  ) {
     return ok(undefined)
   }
 

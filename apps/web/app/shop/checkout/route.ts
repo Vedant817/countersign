@@ -1,4 +1,6 @@
+import { routeBoundary } from '@/lib/route-boundary'
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
 
 import { csError } from '@countersign/core'
 import { getMerchantByPaypalMerchantId } from '@countersign/db'
@@ -22,7 +24,7 @@ function productPath(sku: string, message: string, qty: string, country: string)
   return `/shop/${encodeURIComponent(sku)}?${query}`
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   const contentType = request.headers.get('content-type') ?? ''
   if (!/^(application\/x-www-form-urlencoded|multipart\/form-data)(;|$)/i.test(contentType)) {
     return Response.json(
@@ -42,6 +44,21 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return Response.json(
       { error: csError('CS_VALIDATION', 'The checkout form could not be read.') },
+      { status: 400 },
+    )
+  }
+  const wire = z.strictObject({
+    sku: z.string().max(32),
+    qty: z.string().max(4),
+    shipToCountry: z.string().max(2).optional(),
+  })
+  const entries = [...form.entries()]
+  if (
+    new Set(entries.map(([key]) => key)).size !== entries.length ||
+    !wire.safeParse(Object.fromEntries(entries)).success
+  ) {
+    return Response.json(
+      { error: csError('CS_VALIDATION', 'The checkout form fields are invalid.') },
       { status: 400 },
     )
   }
@@ -129,3 +146,5 @@ export async function POST(request: Request): Promise<Response> {
     303,
   )
 }
+
+export const POST = routeBoundary(handlePOST, { maxBytes: 65536 })

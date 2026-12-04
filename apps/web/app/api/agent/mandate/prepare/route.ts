@@ -1,3 +1,4 @@
+import { httpErrorStatus } from '@/lib/route-boundary'
 import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * Prepare a mandate for the signed-in buyer and their browser's device public key. The server
@@ -32,7 +33,7 @@ const requestSchema = z.strictObject({
   /** The buyer's own words, trimmed. They become the mandate's `nl_intent` and the read-back's first line. */
   intent: z.string().trim().min(1).max(MAX_INTENT_CHARS),
   /** The per-purchase cap in minor units. A ceiling only: `applyCap` takes the smaller of this and the compiled max. */
-  cap_minor: z.number().int().positive(),
+  cap_minor: z.number().int().positive().max(1_000_000_000),
   /** `dev_<thumbprint>` of `devicePublicJwk`, computed by the browser. */
   deviceKid: z.string().min(1).max(256),
   /** The browser's P-256 public key, in the shape vi's `device_public_jwk` expects. */
@@ -101,7 +102,7 @@ async function handlePOST(request: Request): Promise<Response> {
   const buyer = await requireBuyer()
   if (!buyer.ok) {
     return NextResponse.json(toBody(buyer.error), {
-      status: buyer.error.code === 'CS_UNAUTHENTICATED' ? 401 : 403,
+      status: httpErrorStatus(buyer.error),
     })
   }
 

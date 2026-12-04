@@ -1,3 +1,4 @@
+import { httpErrorStatus } from '@/lib/route-boundary'
 import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/auth/signup` — create a buyer account, D-060.
@@ -38,7 +39,7 @@ export const dynamic = 'force-dynamic'
 
 const requestSchema = z
   .object({
-    email: z.string().trim().min(3).max(254),
+    email: z.string().trim().email().max(254),
     password: z.string().min(1).max(1_024),
     displayName: z.string().trim().max(120).optional(),
     next: z.string().max(512).optional(),
@@ -141,7 +142,7 @@ async function handlePOST(request: Request): Promise<Response> {
     // uses for "we will not tell you whether that account exists". A `CS_VALIDATION` (bad shape, short
     // password) stays a `400`: that is about the input, not about who has an account.
     return NextResponse.json(toBody(created.error), {
-      status: created.error.code === 'CS_UNAUTHENTICATED' ? 401 : 400,
+      status: httpErrorStatus(created.error),
     })
   }
 

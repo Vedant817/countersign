@@ -1,3 +1,4 @@
+import { httpErrorStatus } from '@/lib/route-boundary'
 import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/auth/login` — the merchant sign-in, D-059.
@@ -44,7 +45,7 @@ export const dynamic = 'force-dynamic'
 
 const requestSchema = z
   .object({
-    email: z.string().trim().min(3).max(254),
+    email: z.string().trim().email().max(254),
     password: z.string().min(1).max(1_024),
     next: z.string().max(512).optional(),
   })
@@ -120,7 +121,7 @@ async function handlePOST(request: Request): Promise<Response> {
   if (!signedIn.ok) {
     // The generic refusal is already `CS_UNAUTHENTICATED`; a wrong password and an unknown email must be
     // the same status and the same sentence.
-    return NextResponse.json(toBody(signedIn.error), { status: 401 })
+    return NextResponse.json(toBody(signedIn.error), { status: httpErrorStatus(signedIn.error) })
   }
 
   const session = await startSession({ userId: signedIn.value.id })

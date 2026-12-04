@@ -1,3 +1,4 @@
+import { routeBoundary } from '@/lib/route-boundary'
 /**
  * The raw bundle download — spec §8.18 ("raw tokens downloadable"), **EC-PRIV-3**, WP-18.
  *
@@ -165,7 +166,7 @@ interface PacketRouteContext {
  */
 const FILENAME = /^[A-Za-z0-9_-]{1,64}$/
 
-export async function GET(request: Request, context: PacketRouteContext): Promise<Response> {
+async function handleGET(request: Request, context: PacketRouteContext): Promise<Response> {
   // `context.params` is a Promise in Next 15+: the route is not blocked on it at the type level, so awaiting
   // it here is what makes the id available. `await context` (rather than `await context.params`) is the shape
   // that compiles and then reads `undefined`.
@@ -329,3 +330,5 @@ function kidOf(token: string): string | null {
 function safeId(value: string): string {
   return FILENAME.test(value) ? value : 'that id'
 }
+
+export const GET = routeBoundary(handleGET, { paramPrefix: 'pkt', paramName: 'packetId' })

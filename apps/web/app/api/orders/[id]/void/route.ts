@@ -39,7 +39,7 @@ interface VoidRouteContext {
 }
 
 function statusFor(error: CsError): number {
-  return HTTP_STATUS_BY_ERROR_CODE[error.code]
+  return error.code === 'CS_INTERNAL' ? 502 : HTTP_STATUS_BY_ERROR_CODE[error.code]
 }
 
 async function handlePOST(request: Request, context: VoidRouteContext): Promise<Response> {

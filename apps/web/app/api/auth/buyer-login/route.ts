@@ -1,3 +1,4 @@
+import { httpErrorStatus } from '@/lib/route-boundary'
 import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/auth/buyer-login` — the buyer sign-in, D-060.
@@ -36,7 +37,7 @@ export const dynamic = 'force-dynamic'
 
 const requestSchema = z
   .object({
-    email: z.string().trim().min(3).max(254),
+    email: z.string().trim().email().max(254),
     password: z.string().min(1).max(1_024),
     next: z.string().max(512).optional(),
   })
@@ -109,7 +110,7 @@ async function handlePOST(request: Request): Promise<Response> {
 
   const signedIn = await authenticate(parsed.data.email, parsed.data.password)
   if (!signedIn.ok) {
-    return NextResponse.json(toBody(signedIn.error), { status: 401 })
+    return NextResponse.json(toBody(signedIn.error), { status: httpErrorStatus(signedIn.error) })
   }
 
   const session = await startSession({ userId: signedIn.value.id })

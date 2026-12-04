@@ -1,3 +1,4 @@
+import { requestOrigin } from '@/lib/same-origin'
 import { routeBoundary } from '@/lib/route-boundary'
 import { NextResponse } from 'next/server'
 
@@ -9,6 +10,7 @@ import { walletNext, walletReturnPath } from '@/lib/wallet-next'
 import { paypalClient } from '@/lib/paypal-client'
 import { finishVault } from '@/lib/wallet-vault'
 import { securityEvent } from '@/lib/security-audit'
+import { readVaultState } from '@/lib/vault-state'
 
 function getCookie(request: Request, name: string): string | undefined {
   if (
@@ -66,7 +68,7 @@ function toVaultErrorCode(code: string): string {
 }
 
 async function handleGET(request: Request) {
-  const base = new URL(request.url).origin
+  const base = requestOrigin(request)
   const destination = walletNext(new URL(request.url).searchParams.get('next') ?? undefined)
   const errorPath = (code: string) => walletReturnPath(destination, ['vault_error', code])
 
@@ -88,7 +90,7 @@ async function handleGET(request: Request) {
     return clearVaultCookie(NextResponse.redirect(new URL(errorPath('missing_token'), base), 303))
   }
 
-  const expected = getCookie(request, 'cs_vault_setup')
+  const expected = readVaultState(getCookie(request, 'cs_vault_setup'), buyer.value.id)
 
   const client = paypalClient()
   if (!client.ok) {

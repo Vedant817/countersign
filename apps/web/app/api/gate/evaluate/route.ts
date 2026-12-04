@@ -1,3 +1,4 @@
+import { rowId } from '@/lib/route-boundary'
 import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/gate/evaluate` — spec §9's `api/gate/evaluate`, and the Gate's first call site in an app.
@@ -42,14 +43,13 @@ import { requireOwnedAgent, requireOwnedMandate } from '@/lib/session'
 
 /** Bounds are §8.0 rule "bound every wire input": an unbounded chain is a memory-exhaustion vector. */
 const MAX_TOKEN_CHARS = 64 * 1024
-const MAX_ID_CHARS = 128
 
 const requestSchema = z
   .object({
-    attempt_id: z.string().min(1).max(MAX_ID_CHARS),
-    mandate_id: z.string().min(1).max(MAX_ID_CHARS),
-    checkout_id: z.string().min(1).max(MAX_ID_CHARS),
-    agent_id: z.string().min(1).max(MAX_ID_CHARS),
+    attempt_id: rowId('att'),
+    mandate_id: rowId('mdt'),
+    checkout_id: rowId('chk'),
+    agent_id: rowId('agt'),
     l3a: z.string().min(1).max(MAX_TOKEN_CHARS),
     l3b: z.string().min(1).max(MAX_TOKEN_CHARS),
   })
@@ -57,7 +57,7 @@ const requestSchema = z
   // `mandateId` instead of `mandate_id` must not get a decision about a different field's default.
   .strict()
 
-/** The status a `CsError` code deserves as HTTP. Anything unmapped is a 500, never a success. */
+/** Unmapped module failures are upstream failures, never a success. */
 const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   CS_VALIDATION: 400,
   CS_NOT_FOUND: 404,
@@ -122,7 +122,7 @@ async function handlePOST(request: Request): Promise<Response> {
   const runtime = await gateRuntime()
   if (!runtime.ok) {
     return NextResponse.json(toBody(runtime.error), {
-      status: STATUS_BY_CODE[runtime.error.code] ?? 500,
+      status: STATUS_BY_CODE[runtime.error.code] ?? 502,
     })
   }
 
@@ -141,7 +141,7 @@ async function handlePOST(request: Request): Promise<Response> {
 
   if (!decision.ok) {
     return NextResponse.json(toBody(decision.error), {
-      status: STATUS_BY_CODE[decision.error.code] ?? 500,
+      status: STATUS_BY_CODE[decision.error.code] ?? 502,
     })
   }
 
@@ -167,7 +167,7 @@ async function handlePOST(request: Request): Promise<Response> {
   })
   if (!recorded.ok) {
     return NextResponse.json(toBody(recorded.error), {
-      status: STATUS_BY_CODE[recorded.error.code] ?? 500,
+      status: STATUS_BY_CODE[recorded.error.code] ?? 502,
     })
   }
 

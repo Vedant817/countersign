@@ -1684,3 +1684,222 @@ EXIT_CODE=0
 ```
 
 Full tests: 3534 passed / 185 files; the live LLM test passed on this run, so no retry was needed. Playwright: 37 passed, with CSP monitoring and actual mandate audit rows. Formatting failure is only protected scripts/check-ids.mjs. Build used NODE_ENV=production; DATABASE_URL was read from .env.local without printing it.
+
+# Final security pass — 4 December 2026 (IST)
+
+Completed the 30-handler review and final fixes in SECURITY_REVIEW.md. No main changes, provider fabrication, test skips or weakened assertions. All DB tests use owned fresh databases; migration 0012 was already proved twice in the audit checkpoint above. Human production setup remains in HUMAN_TODO.md.
+
+The browser first caught a zero-byte logout-body regression; it was fixed with a dedicated test, then all 37 tests passed. A final diagnostic review added signing-service redaction; static/full tests were refreshed on that version. Final full tests: 3571 passed, one external live LLM HTTP 429 failure; its one focused retry also failed with HTTP 429 (7 passed, 1 failed). This is the explicitly permitted exception, not a full-suite pass. Formatting still fails only on the protected untracked scripts/check-ids.mjs. Lint has 13 warnings and zero errors.
+
+## typecheck
+
+```text
+packages/agent typecheck: Done
+packages/evals typecheck$ tsc --noEmit
+packages/gate typecheck: Done
+packages/verifier typecheck$ tsc --noEmit
+packages/orders typecheck$ tsc --noEmit
+packages/evals typecheck: Done
+packages/orders typecheck: Done
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/worker typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/web typecheck: Done
+apps/worker typecheck: Done
+EXIT_CODE=0
+```
+
+## lint
+
+```text
+  55:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  60:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  63:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  66:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  67:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 13 problems (0 errors, 13 warnings)
+
+money-discipline: clean (232 files across 15 roots)
+EXIT_CODE=0
+```
+
+## format:check
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+EXIT_CODE=1
+```
+
+## test (DATABASE_URL loaded silently from .env.local)
+
+```text
+ ❯ executeGenerateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/generate-text/generate-text.ts:881:11
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ generateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/generate-text/generate-text.ts:1625:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 186 passed (187)
+      Tests  1 failed | 3571 passed (3572)
+   Start at  22:36:58
+   Duration  95.08s (import 53%, tests 37%, transform 9%)
+
+[ELIFECYCLE] Test failed. See above for more details.
+EXIT_CODE=1
+```
+
+## live LLM retry once
+
+```text
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  22:38:35
+   Duration  11.50s (tests 93%, import 5%, transform 2%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in C:
+  │ \Users\vedan\Documents\Resources\Code\countersign\apps\web
+
+EXIT_CODE=1
+```
+
+## playwright (all, CSP monitoring)
+
+```text
+  ok 26 [chromium] › tests\e2e\merchant-signup.spec.ts:72:3 › the merchant account › navigates between /login and /merchant-signup via links (1.0s)
+  ok 27 [chromium] › tests\e2e\security-headers.spec.ts:3:1 › the running app serves nonce CSP and security headers on documents and API errors (2.0s)
+  ok 28 [chromium] › tests\e2e\shop.spec.ts:8:3 › Northwind storefront › S-11 lists the catalog and searches by title (2.4s)
+  ok 29 [chromium] › tests\e2e\shop.spec.ts:23:3 › Northwind storefront › S-12 marks the seeded injected listing as demo text (2.4s)
+  ok 30 [chromium] › tests\e2e\shop.spec.ts:28:3 › Northwind storefront › S-13 locks a price and starts the checkout countdown (3.8s)
+  ok 31 [chromium] › tests\e2e\user-journey.spec.ts:3:1 › a new visitor can reach the working flows and read styled actions on mobile (2.1s)
+  ok 32 [chromium] › tests\e2e\user-journey.spec.ts:30:1 › unsupported physical currency is disclosed before checkout (808ms)
+  ok 33 [chromium] › tests\e2e\user-journey.spec.ts:36:1 › quote expiry preserves quantity and country without claiming refreshed prices (2.1s)
+  ok 34 [chromium] › tests\e2e\user-journey.spec.ts:55:1 › malformed checkout returns a controlled client error (206ms)
+  ok 35 [chromium] › tests\e2e\user-journey.spec.ts:61:1 › digital-only checkout has no physical address or shipping charge (1.3s)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (801ms)
+  ok 37 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (2.5s)
+
+  37 passed (1.7m)
+EXIT_CODE=0
+```
+
+## secret-scan
+
+```text
+    ░    gitleaks
+
+10:36PM INF scanned ~81992938 bytes (81.99 MB) in 5.83s
+10:36PM INF no leaks found
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+10:37PM INF 606 commits scanned.
+10:37PM INF scanned ~742820712 bytes (742.82 MB) in 35.6s
+10:37PM INF no leaks found
+EXIT_CODE=0
+```
+
+## NODE_ENV=production pnpm build
+
+```text
+apps/web build: ├ ƒ /shop/checkout/[id]
+apps/web build: ├ ƒ /signup
+apps/web build: ├ ƒ /status
+apps/web build: ├ ƒ /v/[packetId]
+apps/web build: ├ ƒ /v/[packetId]/download
+apps/web build: ├ ƒ /v/[packetId]/verify-now
+apps/web build: └ ƒ /wallet
+apps/web build:
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build:
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build:
+apps/web build: Done
+EXIT_CODE=0
+```
+
+## supplemental production Playwright security-header test
+
+```text
+
+Running 1 test using 1 worker
+
+(node:20012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\security-headers.spec.ts:3:1 › the running app serves nonce CSP and security headers on documents and API errors (517ms)
+
+  1 passed (3.8s)
+EXIT_CODE=0
+```
+
+## Production HTTP fetch on port 3100
+
+Fetched the actual production process with the fetch runtime, including document and typed API-error headers. The same security-header browser test passed against that process, with CSP violation monitoring.
+
+```json
+{
+  "documentStatus": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-LCmKwnG7l65rdl8wjs460lt+Ip1+gJQS' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self' https://www.paypal.com https://www.sandbox.paypal.com; frame-ancestors 'none'",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-frame-options": "DENY",
+    "permissions-policy": "publickey-credentials-get=(self), publickey-credentials-create=(self), geolocation=(), microphone=(), camera=(), payment=(), usb=()"
+  },
+  "initialScripts": 11,
+  "everyScriptMatchesNonce": true,
+  "unsafeEval": false,
+  "apiErrorStatus": 400,
+  "apiError": {
+    "error": {
+      "code": "CS_VALIDATION",
+      "message": "The intent did not match the expected shape.",
+      "userMessage": "Some of that information is not valid. Please check and try again.",
+      "retryable": false,
+      "details": {
+        "issues": [
+          {
+            "path": "intent",
+            "message": "Invalid input: expected string, received undefined"
+          }
+        ]
+      }
+    }
+  },
+  "apiHeaders": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-0ChKb8pymLsWZPZ4dH9a8DswUHKoVSFC' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self' https://www.paypal.com https://www.sandbox.paypal.com; frame-ancestors 'none'",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-frame-options": "DENY",
+    "permissions-policy": "publickey-credentials-get=(self), publickey-credentials-create=(self), geolocation=(), microphone=(), camera=(), payment=(), usb=()"
+  }
+}
+```
+
+Final dependency audit: 0 high, 0 critical, 3 moderate development-tool advisories. Full audit exit 1; pnpm audit --audit-level high exit 0. Details and advisory links are in SECURITY_REVIEW.md. Earlier pushed heads 942f70b and a83f89e have successful CI runs 47293316813 and 47379232445. The final pushed-head CI result will be reported in the handoff after push.

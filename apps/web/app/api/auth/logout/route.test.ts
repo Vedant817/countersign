@@ -36,6 +36,20 @@ beforeEach(() => {
 })
 
 describe('POST /api/auth/logout', () => {
+  it('accepts the zero-byte stream Next supplies for a bodyless POST', async () => {
+    const response = await POST(new Request(URL, { method: 'POST', body: '' }))
+    expect(response.status).toBe(200)
+    expect(session.forgetUser).toHaveBeenCalledOnce()
+  })
+  it.each(['{', '{"unexpected":true}', '[]'])(
+    'rejects invalid logout body %s before clearing the session',
+    async (body) => {
+      const response = await POST(new Request(URL, { method: 'POST', body }))
+      expect(response.status).toBe(400)
+      expect((await response.json()).error.code).toBe('CS_VALIDATION')
+      expect(session.forgetUser).not.toHaveBeenCalled()
+    },
+  )
   it('clears the session and records who signed out', async () => {
     const response = await POST(req())
     expect(response.status).toBe(200)

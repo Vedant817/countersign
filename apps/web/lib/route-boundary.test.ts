@@ -3,6 +3,19 @@ import { csError } from '@countersign/core'
 import { publicError, routeBoundary } from './route-boundary'
 
 describe('HTTP failure boundary', () => {
+  it.each([
+    csError('VI_SIGNATURE_MISMATCH', 'SQL private-diagnostic', {
+      service_details: { token: 'private-diagnostic' },
+    }),
+    csError('CS_VALIDATION', 'SQL private-diagnostic', {
+      http_status: 400,
+      service_details: { token: 'private-diagnostic' },
+    }),
+  ])('redacts signing-service diagnostics for $code without changing the stable code', (error) => {
+    const body = publicError(error)
+    expect(body.error.code).toBe(error.code)
+    expect(JSON.stringify(body)).not.toMatch(/SQL|private-diagnostic|service_details|token/u)
+  })
   it('never exposes a thrown SQL statement, stack or credential', async () => {
     const handler = routeBoundary(async () => {
       throw new Error('SQL SELECT password FROM users; secret-value')

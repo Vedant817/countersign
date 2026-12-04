@@ -51,12 +51,13 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   ...HTTP_STATUS_BY_ERROR_CODE,
   // The model is a dependency, not the product: unreachable is 503, and EC-LLM-1's fallback is the
   // manual form rather than a retry storm on the consent screen.
+  CS_INTERNAL: 502,
   LLM_UNAVAILABLE: 503,
   LLM_SCHEMA: 502,
 }
 
 function statusFor(error: CsError): number {
-  return STATUS_BY_CODE[error.code] ?? 500
+  return STATUS_BY_CODE[error.code] ?? 502
 }
 
 async function handlePOST(request: Request): Promise<Response> {

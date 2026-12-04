@@ -19,6 +19,18 @@ import { describe, expect, it } from 'vitest'
 
 import { probeAll, type ProbeDeps } from './probe'
 
+it('redacts thrown database diagnostics from public status probes', async () => {
+  const { deps } = harness({ missing: 'paypal' })
+  const rows = await probeAll({
+    ...deps,
+    sqlProbe: async () => {
+      throw new Error('SELECT private-diagnostic FROM users')
+    },
+  })
+  expect(rows.find((row) => row.id === 'database')?.status).toBe('down')
+  expect(JSON.stringify(rows)).not.toMatch(/SELECT|private-diagnostic|stack/u)
+})
+
 /* ------------------------------------------------------------------------------------------ */
 /* Fixtures                                                                                       */
 /* ------------------------------------------------------------------------------------------ */

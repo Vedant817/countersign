@@ -1,3 +1,5 @@
+import { requestOrigin } from '@/lib/same-origin'
+import { httpErrorStatus } from '@/lib/route-boundary'
 import { routeBoundary } from '@/lib/route-boundary'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -7,35 +9,21 @@ import { requireBuyer } from '@/lib/auth'
 import { paypalClient } from '@/lib/paypal-client'
 import { startVault } from '@/lib/wallet-vault'
 import { walletNext } from '@/lib/wallet-next'
+import { createVaultState, VAULT_STATE_TTL_SECONDS } from '@/lib/vault-state'
+import { publicError } from '@/lib/route-boundary'
 
 async function handlePOST(request: Request) {
   const buyer = await requireBuyer()
   if (!buyer.ok) {
-    return NextResponse.json(
-      {
-        error: {
-          code: buyer.error.code,
-          message: buyer.error.userMessage ?? buyer.error.message,
-        },
-      },
-      { status: buyer.error.code === 'CS_UNAUTHENTICATED' ? 401 : 403 },
-    )
+    return NextResponse.json(publicError(buyer.error), { status: httpErrorStatus(buyer.error) })
   }
 
   const client = paypalClient()
   if (!client.ok) {
-    return NextResponse.json(
-      {
-        error: {
-          code: client.error.code,
-          message: client.error.userMessage ?? client.error.message,
-        },
-      },
-      { status: 503 },
-    )
+    return NextResponse.json(publicError(client.error), { status: 503 })
   }
 
-  const base = new URL(request.url).origin
+  const base = requestOrigin(request)
   const form = await request.formData().catch(() => null)
   if (
     request.body !== null &&
@@ -61,24 +49,18 @@ async function handlePOST(request: Request) {
   )
 
   if (!r.ok) {
-    return NextResponse.json(
-      {
-        error: {
-          code: r.error.code,
-          message: r.error.userMessage ?? r.error.message,
-        },
-      },
-      { status: r.error.retryable ? 503 : 502 },
-    )
+    return NextResponse.json(publicError(r.error), { status: r.error.retryable ? 503 : 502 })
   }
 
+  const state = createVaultState(buyer.value.id, r.value.setupTokenId)
+  if (!state.ok) return NextResponse.json(publicError(state.error), { status: 502 })
   const response = NextResponse.redirect(r.value.approveUrl, 303)
-  response.cookies.set('cs_vault_setup', r.value.setupTokenId, {
+  response.cookies.set('cs_vault_setup', state.value, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/api/wallet/vault',
-    maxAge: 1800,
+    maxAge: VAULT_STATE_TTL_SECONDS,
   })
   return response
 }

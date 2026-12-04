@@ -286,7 +286,12 @@ export async function readOrderStatus(
     ? await repository.findMandateById(attempt.value.mandate_id as MandateId)
     : null
   if (mandate !== null && !mandate.ok) return mandate
-  if (!agent.value || !mandate?.ok || mandate.value?.user_id !== agent.value.user_id) {
+  if (
+    !agent.value ||
+    agent.value.status !== 'ACTIVE' ||
+    !mandate?.ok ||
+    mandate.value?.user_id !== agent.value.user_id
+  ) {
     return { ok: false, error: csError('CS_NOT_FOUND', 'The order was not found.') }
   }
   return {

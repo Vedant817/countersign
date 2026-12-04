@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { csError, toBody, type CsError } from '@countersign/core'
+import { csError, toBody, HTTP_STATUS_BY_ERROR_CODE, type CsError } from '@countersign/core'
 import { requireSameOrigin } from './same-origin'
 import { withSecurityRequest } from './security-audit'
 
@@ -7,17 +7,29 @@ import { withSecurityRequest } from './security-audit'
 export function publicError(error: CsError): ReturnType<typeof toBody> {
   if (
     error.code === 'CS_INTERNAL' ||
-    /^(PP_|LLM_)/u.test(error.code) ||
+    /^(PP_|LLM_|VI_)/u.test(error.code) ||
     error.cause !== undefined ||
-    error.details?.['pgCode'] !== undefined
+    error.details?.['pgCode'] !== undefined ||
+    error.details?.['http_status'] !== undefined
   ) {
     const safe = csError(
       error.code,
       'The service could not complete this request. Please try again.',
+      undefined,
+      error.code === 'CS_INTERNAL'
+        ? {
+            userMessage:
+              'The service could not complete this request. Check its current status before retrying.',
+          }
+        : undefined,
     )
     return toBody({ ...safe, message: safe.userMessage })
   }
   return toBody(error)
+}
+
+export function httpErrorStatus(error: CsError): number {
+  return error.code === 'CS_INTERNAL' ? 502 : HTTP_STATUS_BY_ERROR_CODE[error.code]
 }
 
 export function invalidRequest(message: string): Response {
@@ -31,6 +43,14 @@ export const rowId = (prefix: string) =>
     .regex(new RegExp(`^${prefix}_[A-Za-z0-9_-]+$`, 'u'))
 
 const emptyQuery = z.strictObject({})
+const mcpQuery = z.strictObject({
+  sessionId: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(/^[A-Za-z0-9_-]+$/u)
+    .optional(),
+})
 const nextQuery = z.strictObject({ next: z.string().max(512).optional() })
 const returnQuery = nextQuery.extend({
   approval_token_id: z
@@ -83,7 +103,7 @@ export async function boundedBody(request: Request, maxBytes = 524_288): Promise
 /** One fail-closed boundary around every HTTP entry point; never serialise a thrown value. */
 export function routeBoundary<Args extends unknown[]>(
   handler: (request: Request, ...args: Args) => Promise<Response>,
-  options: { paramPrefix?: string; origin?: boolean; maxBytes?: number } = {},
+  options: { paramPrefix?: string; paramName?: string; origin?: boolean; maxBytes?: number } = {},
 ): (request: Request, ...args: Args) => Promise<Response> {
   return async (request, ...args) =>
     withSecurityRequest(request, async () => {
@@ -93,13 +113,20 @@ export function routeBoundary<Args extends unknown[]>(
           if (refusal) return Response.json(publicError(refusal), { status: 403 })
         }
         const url = new URL(request.url)
-        const schema = url.pathname.endsWith('/wallet/vault/return')
-          ? returnQuery
-          : url.pathname.endsWith('/wallet/vault/cancel')
-            ? nextQuery
-            : url.pathname.endsWith('/disputes/demo/pdf')
-              ? z.strictObject({ case: z.enum(['unauthorised', 'agent-fault']).optional() })
-              : emptyQuery
+        if (
+          url.pathname.startsWith('/api/mcp/') &&
+          !z.enum(['http', 'sse', 'message']).safeParse(url.pathname.split('/').at(-1)).success
+        )
+          return invalidRequest('The MCP transport is invalid.')
+        const schema = url.pathname.startsWith('/api/mcp/')
+          ? mcpQuery
+          : url.pathname.endsWith('/wallet/vault/return')
+            ? returnQuery
+            : url.pathname.endsWith('/wallet/vault/cancel')
+              ? nextQuery
+              : url.pathname.endsWith('/disputes/demo/pdf')
+                ? z.strictObject({ case: z.enum(['unauthorised', 'agent-fault']).optional() })
+                : emptyQuery
         const keys = [...url.searchParams.keys()]
         if (
           new Set(keys).size !== keys.length ||
@@ -110,7 +137,11 @@ export function routeBoundary<Args extends unknown[]>(
         if (options.paramPrefix) {
           const context = args[0] as { params: Promise<unknown> } | undefined
           const params = await context?.params
-          if (!z.strictObject({ id: rowId(options.paramPrefix) }).safeParse(params).success) {
+          if (
+            !z
+              .strictObject({ [options.paramName ?? 'id']: rowId(options.paramPrefix) })
+              .safeParse(params).success
+          ) {
             return invalidRequest('The resource id is invalid.')
           }
         }

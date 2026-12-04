@@ -36,7 +36,7 @@
  * So "never a failure" is true of the row's vocabulary and false of the report's verdict, and it is the
  * verdict that maps to the HTTP status. `not_configured` buys a clearer diagnosis, not a softer one.
  */
-import { formatIst, systemClock } from '@countersign/core'
+import { formatIst, systemClock, isCsErrorCode } from '@countersign/core'
 import type { JobHeartbeat } from '@countersign/db'
 import {
   JOB_CADENCE_SEC,
@@ -214,6 +214,9 @@ export async function probeAll(deps: ProbeDeps): Promise<DependencyProbe[]> {
   return [database, vi, paypal, mcp, openai]
 }
 
+/** Only locally constructed, credential-free probe diagnostics may be shown publicly. */
+class ProbeDiagnostic extends Error {}
+
 /** Time one call, and report `down` if it loses the race. Never throws. */
 async function timed(
   deps: ProbeDeps,
@@ -228,7 +231,7 @@ async function timed(
       timer = setTimeout(
         () =>
           reject(
-            new Error(
+            new ProbeDiagnostic(
               `no answer within ${deps.timeoutMs} ms — the dependency may be configured and dead, or unreachable`,
             ),
           ),
@@ -447,7 +450,7 @@ async function probeMcp(deps: ProbeDeps): Promise<DependencyProbe> {
      * reader can tell authorisation from method-mismatch.
      */
     if (response.status === 404) {
-      throw new Error(
+      throw new ProbeDiagnostic(
         `the path does not exist (HTTP 404) — PAYPAL_MCP_URL is probably wrong. ` +
           'The documented streamable-HTTP path is /http and the SSE path is /sse; on 25 Oct 2026 /http answered 404 and /sse answered 401 with an OAuth challenge',
       )
@@ -525,25 +528,14 @@ async function probeOpenAi(deps: ProbeDeps): Promise<DependencyProbe> {
 /* Helpers                                                                                        */
 /* ------------------------------------------------------------------------------------------ */
 
-/**
- * One sentence from anything that was thrown.
- *
- * **`CsError` is not an `Error`.** `packages/db` and `packages/core` both throw `CsError` objects — a
- * deliberate design (spec §6 needs a `code` and a `userMessage` at boot), and the reason
- * `apps/worker/src/index.ts` has a branch for exactly this. String-interpolating one yields
- * `[object Object]`, which on a status page is worse than useless: it tells an operator nothing and looks
- * like the probe itself is broken. So the `code` and `message` are read explicitly.
- */
+/** Public diagnostics expose only registered codes; dependency messages may contain SQL or secrets. */
 function messageOf(cause: unknown): string {
-  if (cause instanceof Error) return cause.message
-  if (typeof cause === 'object' && cause !== null && 'message' in cause) {
-    const shape = cause as { code?: unknown; message?: unknown }
-    const message = typeof shape.message === 'string' ? shape.message : ''
-    return typeof shape.code === 'string' && !message.startsWith(`${shape.code}:`)
-      ? `${shape.code}: ${message}`
-      : message
-  }
-  return String(cause)
+  if (cause instanceof ProbeDiagnostic) return cause.message
+  const code =
+    typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : undefined
+  return isCsErrorCode(code)
+    ? `${code}: The dependency is unavailable.`
+    : 'The dependency refused the request or could not be reached.'
 }
 
 /* ------------------------------------------------------------------------------------------ */

@@ -1,3 +1,4 @@
+import { routeBoundary } from '@/lib/route-boundary'
 import { z } from 'zod'
 
 import { VI_CONFIG_MISSING, createViClient, readServiceConfig } from '@/lib/vi-client'
@@ -8,7 +9,7 @@ const requestSchema = z.strictObject({
   signatureB64Url: z.string().min(1).max(512),
 })
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   if (!signingLabAllowed(request)) {
     return failure(
       403,
@@ -43,3 +44,5 @@ export async function POST(request: Request): Promise<Response> {
     agentKid: finalized.value.agent_kid,
   })
 }
+
+export const POST = routeBoundary(handlePOST, {})

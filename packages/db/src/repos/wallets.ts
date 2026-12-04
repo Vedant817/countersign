@@ -10,7 +10,7 @@
  */
 import { and, desc, eq } from 'drizzle-orm'
 
-import type { CsError, Result, WalletId } from '@countersign/core'
+import { csError, err, type CsError, type Result, type WalletId } from '@countersign/core'
 
 import { db, type Exec } from '../client'
 import { paypalWallets, type NewWallet, type WalletRow } from '../schema'
@@ -45,6 +45,7 @@ export function upsertWalletByToken(
         .values(input)
         .onConflictDoUpdate({
           target: paypalWallets.payment_token_id,
+          setWhere: eq(paypalWallets.user_id, input.user_id),
           set: {
             payer_id: input.payer_id,
             payer_email: input.payer_email,
@@ -57,7 +58,7 @@ export function upsertWalletByToken(
         })
         .returning()
       const row = rows[0]
-      if (!row) throw new Error('UPSERT ... RETURNING produced no paypal_wallets row')
+      if (!row) return err(csError('CS_FORBIDDEN', 'This wallet is linked to another account.'))
       return row as WalletRow
     },
     { table: 'paypal_wallets', paymentTokenId: input.payment_token_id },

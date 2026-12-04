@@ -1,3 +1,4 @@
+import { routeBoundary } from '@/lib/route-boundary'
 import { publicJwkSchema } from '@countersign/vi-client'
 import { z } from 'zod'
 
@@ -26,7 +27,7 @@ const requestSchema = z.strictObject({
   devicePublicJwk: publicJwkSchema,
 })
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   if (!signingLabAllowed(request)) {
     return failure(
       403,
@@ -115,3 +116,5 @@ export async function POST(request: Request): Promise<Response> {
     expiresAt: prepared.value.expires_at,
   })
 }
+
+export const POST = routeBoundary(handlePOST, {})

@@ -92,6 +92,23 @@ afterEach(() => {
 })
 
 describe('currentUser', () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, 1.5, -1, Math.floor(Date.now() / 1000) + 3600])(
+    'rejects an invalid or future sign-in anchor %s',
+    async (anchor) => {
+      const store = jar()
+      await startSession({ userId: USER }, store)
+      const session = await readSession(store)
+      if (!session.ok) throw new Error(session.error.code)
+      session.value.loginAtSec = anchor
+      if (!Number.isFinite(anchor)) {
+        await expect(session.value.save()).rejects.toThrow('not JSON serializable')
+        return
+      }
+      await session.value.save()
+      const result = await currentUser(store)
+      expect(result).toMatchObject({ ok: true, value: undefined })
+    },
+  )
   it('reads the row a session names', async () => {
     const store = jar()
     await startSession({ userId: USER }, store)

@@ -247,7 +247,7 @@ export function toRepoError(cause: unknown, context: Record<string, unknown> = {
   }
 
   // No SQLSTATE: an unexpected error. Fall through to core's normaliser so the shape is identical.
-  return toCsError(cause, 'CS_VALIDATION')
+  return toCsError(cause, 'CS_INTERNAL')
 }
 
 /**

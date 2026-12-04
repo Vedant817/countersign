@@ -22,7 +22,19 @@ import * as route19 from '@/app/api/wallet/vault/start/route'
 import * as route20 from '@/app/api/webauthn/options/route'
 import * as route21 from '@/app/api/webauthn/register/route'
 import * as route22 from '@/app/api/webhooks/paypal/route'
+import * as checkout from '@/app/shop/checkout/route'
+import * as labPrepare from '@/app/lab/device-sign/prepare/route'
+import * as labFinalize from '@/app/lab/device-sign/finalize/route'
+import * as status from '@/app/status/route'
+import * as download from '@/app/v/[packetId]/download/route'
+import * as verify from '@/app/v/[packetId]/verify-now/route'
 const routes = [
+  ['app/shop/checkout/route.ts POST', checkout.POST, 'POST'] as const,
+  ['app/lab/device-sign/prepare/route.ts POST', labPrepare.POST, 'POST'] as const,
+  ['app/lab/device-sign/finalize/route.ts POST', labFinalize.POST, 'POST'] as const,
+  ['app/status/route.ts GET', status.GET, 'GET'] as const,
+  ['app/v/[packetId]/download/route.ts GET', download.GET, 'GET'] as const,
+  ['app/v/[packetId]/verify-now/route.ts GET', verify.GET, 'GET'] as const,
   ['app/api/agent/mandate/finalize/route.ts POST', route0.POST, 'POST'] as const,
   ['app/api/agent/mandate/prepare/route.ts POST', route1.POST, 'POST'] as const,
   ['app/api/agent/run/route.ts POST', route2.POST, 'POST'] as const,

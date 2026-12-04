@@ -1,3 +1,21 @@
+## Security hardening: production setup and independent acceptance (4 December 2026, IST)
+
+1. Register the correct deployed HTTPS `/api/webhooks/paypal` URL in the real sandbox app's PayPal
+   dashboard and set its actual `PAYPAL_WEBHOOK_ID` privately. It is currently absent; the HTTP route
+   deliberately returns 503 before ingestion. Trigger a genuine signed sandbox delivery and verify
+   stored VERIFIED state and worker processing. An unverified receipt is not acceptance.
+2. Apply migration 0012 using the controlled production migration role before enabling real users.
+   Fresh disposable PostgreSQL migration runs and append-only tests passed locally; this task has not
+   migrated the production database. Keep the application role unable to alter tables/triggers, and
+   retain administrator change control and backups for the immutable security log.
+3. Independently verify each merchant's ownership of its linked PayPal merchant account during
+   onboarding. The current link endpoint checks authenticated Countersign ownership, id format and
+   uniqueness; it does not implement provider account-ownership verification. Confirm the correct
+   PUBLIC_BASE_URL for production Origin checks, callback redirects and internal MCP calls.
+4. Complete the existing genuine PayPal wallet/payment/webhook and physical-passkey acceptance steps
+   below. Browser virtual-passkey and database tests establish engineering behavior only. No new
+   provider result, dashboard registration, physical-device approval or live payment is claimed here.
+
 ## Real agent eval session and browser approvals (4 December 2026, IST)
 
 The two agent eval CLIs are restored. Their live execution is pending: no configured/default local

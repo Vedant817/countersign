@@ -1,5 +1,13 @@
 # Priority f hardening (4 December 2026, IST)
 
+Final security pass: `apps/web/lib/vault-state.test.ts` and vault callback tests reject foreign-user,
+expired, malformed and tampered pending approvals; PostgreSQL wallet ownership tests reject a
+cross-owner token conflict without modifying payer fields. Gate route tests reject anonymous and
+foreign-owned mandate/agent requests; MCP route tests reject suspended-agent status reads. Direct
+webhook configuration tests prove an absent verification id returns 503 before ingestion. Status
+tests prove dependency diagnostics remain private while local timeout/404 messages remain useful.
+The route matrix also covers all six non-API handlers; auth tests reject invalid/future session anchors.
+
 EC-PRIV-2/3: security-audit.live.test.ts verifies metadata, timestamps, hash constraints and rejection of
 UPDATE/DELETE/TRUNCATE in a fresh database. Web security-audit tests check concurrent request isolation,
 credential redaction, failed sign-in and rate-limit outcomes. security-audit.live.test.ts in the web

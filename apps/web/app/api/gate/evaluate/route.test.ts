@@ -1,8 +1,10 @@
-import { ok } from '@countersign/core'
+import { csError, err, ok, type Result, type CsError } from '@countersign/core'
 const guard = vi.hoisted(() => ({
-  requireBuyer: vi.fn(async () => ok({ id: 'usr_owner' })),
-  requireOwnedMandate: vi.fn(async () => ok({})),
-  requireOwnedAgent: vi.fn(async () => ok({})),
+  requireBuyer: vi.fn<() => Promise<Result<{ id: string }, CsError>>>(async () =>
+    ok({ id: 'usr_owner' }),
+  ),
+  requireOwnedMandate: vi.fn<() => Promise<Result<object, CsError>>>(async () => ok({})),
+  requireOwnedAgent: vi.fn<() => Promise<Result<object, CsError>>>(async () => ok({})),
 }))
 vi.mock('@/lib/auth', () => ({ requireBuyer: guard.requireBuyer }))
 vi.mock('@/lib/session', () => ({
@@ -56,6 +58,21 @@ beforeAll(() => clearGateEnv())
 afterAll(() => vi.unstubAllEnvs())
 
 describe('POST /api/gate/evaluate refuses rather than guessing', () => {
+  it('requires an authenticated buyer before evaluating', async () => {
+    guard.requireBuyer.mockResolvedValueOnce(err(csError('CS_UNAUTHENTICATED', 'Sign in first.')))
+    const response = await POST(request(VALID))
+    expect(response.status).toBe(401)
+    expect((await response.json()).error.code).toBe('CS_UNAUTHENTICATED')
+  })
+  it.each(['requireOwnedMandate', 'requireOwnedAgent'] as const)(
+    'refuses another account through %s',
+    async (key) => {
+      guard[key].mockResolvedValueOnce(err(csError('CS_NOT_FOUND', 'The resource was not found.')))
+      const response = await POST(request(VALID))
+      expect(response.status).toBe(404)
+      expect((await response.json()).error.code).toBe('CS_NOT_FOUND')
+    },
+  )
   it('answers 503 with a CsErrorBody when the deployment is not configured', async () => {
     const response = await POST(request(VALID))
     expect(response.status).toBe(503)

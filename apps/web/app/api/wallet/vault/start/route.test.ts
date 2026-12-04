@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { randomBytes } from 'node:crypto'
+import { readVaultState } from '@/lib/vault-state'
 
 import { csError, err, ok } from '@countersign/core'
 
@@ -23,6 +25,7 @@ function req(): Request {
 }
 
 beforeEach(() => {
+  vi.stubEnv('SESSION_SECRET', randomBytes(32).toString('hex'))
   vi.clearAllMocks()
   auth.requireBuyer.mockResolvedValue(ok(BUYER))
   mockCreateSetupToken.mockResolvedValue(
@@ -42,6 +45,8 @@ beforeEach(() => {
     }),
   )
 })
+
+afterEach(() => vi.unstubAllEnvs())
 
 describe('POST /api/wallet/vault/start', () => {
   it.each(['/agent', 'https://evil.test', '//evil.test', '/\\evil.test'])(
@@ -91,7 +96,9 @@ describe('POST /api/wallet/vault/start', () => {
       'https://www.sandbox.paypal.com/setup?token=setup_tok_test_123',
     )
     const setCookie = response.headers.get('set-cookie') ?? ''
-    expect(setCookie).toContain('cs_vault_setup=setup_tok_test_123')
+    const state = decodeURIComponent(setCookie.split(';')[0]!.slice('cs_vault_setup='.length))
+    expect(readVaultState(state, BUYER.id)).toBe('setup_tok_test_123')
+    expect(readVaultState(state, 'usr_foreign')).toBeUndefined()
     expect(setCookie.toLowerCase()).toContain('httponly')
     expect(setCookie).toContain('Path=/api/wallet/vault')
     expect(mockCreateSetupToken).toHaveBeenCalledTimes(1)

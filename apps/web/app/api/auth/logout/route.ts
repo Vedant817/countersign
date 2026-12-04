@@ -20,6 +20,8 @@ import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 import { createHash } from 'node:crypto'
 
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { invalidRequest } from '@/lib/route-boundary'
 
 import { newId } from '@countersign/core'
 import { appendAudit } from '@countersign/db'
@@ -36,6 +38,18 @@ function clientAddress(request: Request): string {
 }
 
 async function handlePOST(request: Request): Promise<Response> {
+  // Next may expose a zero-byte stream for a POST that has no payload.
+  const raw = await request.text()
+  if (raw.trim() !== '') {
+    let body: unknown
+    try {
+      body = JSON.parse(raw) as unknown
+    } catch {
+      return invalidRequest('The sign-out request is invalid.')
+    }
+    if (!z.strictObject({}).safeParse(body).success)
+      return invalidRequest('The sign-out request is invalid.')
+  }
   const originRefusal = requireSameOrigin(request)
   if (originRefusal !== null) {
     return NextResponse.json(toBody(originRefusal), { status: 403 })

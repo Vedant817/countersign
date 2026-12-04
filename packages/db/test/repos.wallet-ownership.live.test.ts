@@ -15,7 +15,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { closeDb, db, withTx, type Tx } from '../src/client'
-import { listWalletsForUser } from '../src/repos/wallets'
+import { listWalletsForUser, upsertWalletByToken } from '../src/repos/wallets'
 import { paypalWallets, users } from '../src/schema'
 
 const hasDatabase = (process.env['DATABASE_URL'] ?? '').trim() !== ''
@@ -153,6 +153,40 @@ describe.skipIf(!hasDatabase)(
     })
   },
 )
+
+describe.skipIf(!hasDatabase)('wallet token writes enforce ownership in PostgreSQL', () => {
+  it('rejects another owner atomically without refreshing any payer fields', async () => {
+    await inTx(seed)
+    const result = await upsertWalletByToken({
+      id: id('wal', 4),
+      user_id: BUYER_B,
+      payment_token_id: `vault-${P}a1`,
+      payer_id: 'must_not_replace',
+      payer_email: 'must-not-replace@example.test',
+      status: 'ACTIVE',
+    })
+    expect(result).toMatchObject({ ok: false, error: { code: 'CS_FORBIDDEN' } })
+    const rows = await db().select().from(paypalWallets).where(eq(paypalWallets.id, WALLET_A1))
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      user_id: BUYER_A,
+      payer_id: `payer-${P}a1`,
+      payer_email: 'a1@example.test',
+    })
+  })
+  it('keeps the same-owner refresh idempotent', async () => {
+    await inTx(seed)
+    const result = await upsertWalletByToken({
+      id: WALLET_A1,
+      user_id: BUYER_A,
+      payment_token_id: `vault-${P}a1`,
+      payer_id: `payer-${P}a1`,
+      payer_email: 'a1@example.test',
+      status: 'ACTIVE',
+    })
+    expect(result).toMatchObject({ ok: true, value: { id: WALLET_A1, user_id: BUYER_A } })
+  })
+})
 
 afterDatabase(async () => {
   await disposeOwnedDatabase?.()

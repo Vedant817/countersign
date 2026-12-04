@@ -9,11 +9,22 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { MERCHANT_MCP_PATH, merchantMcpUrl } from './endpoint'
 
 describe('merchant MCP path', () => {
+  it('pins production self-calls to configuration instead of a caller-controlled Host', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('PUBLIC_BASE_URL', 'https://trusted.example.test')
+    try {
+      expect(merchantMcpUrl('http://169.254.169.254/')).toBe(
+        'https://trusted.example.test/api/mcp/http',
+      )
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
   it('resolves against the request origin, not the request path', () => {
     // A bug here would be invisible in production (origin only) and obvious in a subdirectory deploy:
     // resolving against the path would give /api/agent/api/mcp/http.

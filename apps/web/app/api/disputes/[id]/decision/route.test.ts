@@ -173,7 +173,7 @@ describe('POST /api/disputes/[id]/decision', () => {
     // special case that hides a misconfiguration behind a different number.
     auth.requireMerchant.mockResolvedValue(err(csError('CS_INTERNAL', 'SESSION_SECRET is missing')))
     const response = await POST(req({ decision: 'approve' }), CONTEXT)
-    expect((await read(response)).status).toBe(500)
+    expect((await read(response)).status).toBe(502)
   })
 
   it('refuses a body that is not JSON with 400', async () => {
@@ -231,7 +231,7 @@ describe('POST /api/disputes/[id]/decision', () => {
     ['CS_NOT_FOUND', 404],
     ['CS_FORBIDDEN', 403],
     ['CS_RATE_LIMITED', 429],
-    ['CS_INTERNAL', 500],
+    ['CS_INTERNAL', 502],
   ] as const)('maps %s to %i', async (code, status) => {
     approval.decideDispute.mockResolvedValue(err(csError(code, `${code} from the decision`)))
     const response = await POST(req({ decision: 'approve' }), CONTEXT)

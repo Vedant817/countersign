@@ -24,12 +24,11 @@ import { routeBoundary, publicError } from '@/lib/route-boundary'
  * right response to our own failure and the wrong one for a forgery, because a 5xx would make PayPal redeliver
  * a forged body up to 25 times over three days. Opposite causes, opposite codes.
  *
- * ## What this route cannot do yet, stated here rather than left to be discovered
+ * ## Verification configuration fails closed
  *
- * `PAYPAL_WEBHOOK_ID` is empty on this deployment (HUMAN_TODO 2/3), so `verifyDelivery` answers `UNAVAILABLE`
- * and every delivery is stored `PENDING` and acknowledged 200. That is EC-WH-7's configured-off state, not a
- * claim that a signature was checked, and it is why the positive case ("a signed delivery is `VERIFIED`") is
- * asserted in `packages/webhooks`'s own tests against the real `PayPalClient` rather than here.
+ * The HTTP boundary refuses a missing PAYPAL_WEBHOOK_ID with 503 before ingestion. A configured
+ * verifier must accept the signature before processing; transient verification failures remain
+ * durable PENDING deliveries for the worker to retry. Human setup is in docs/HUMAN_TODO.md.
  *
  * ## Where the dependencies come from, and the composition this app does not own
  *
@@ -50,7 +49,14 @@ import { routeBoundary, publicError } from '@/lib/route-boundary'
  *    `handleWebhook` never calls them, so the object is cast in one place and named, rather than built from
  *    nine stubs that would each have to lie.
  */
-import { env, logger as rootLogger, newId, systemClock, toCsError } from '@countersign/core'
+import {
+  csError,
+  env,
+  logger as rootLogger,
+  newId,
+  systemClock,
+  toCsError,
+} from '@countersign/core'
 import {
   appendAudit,
   countFailedSince,
@@ -279,6 +285,12 @@ function respond(ack: WebhookAck): Response {
 }
 
 async function handlePOST(request: Request): Promise<Response> {
+  if (!(process.env['PAYPAL_WEBHOOK_ID'] ?? '').trim()) {
+    return Response.json(
+      publicError(csError('CS_INTERNAL', 'Webhook signature verification is not configured.')),
+      { status: 503 },
+    )
+  }
   try {
     /*
      * The bytes and the headers are read inside the try, so a body that cannot be read is a 503 like any other

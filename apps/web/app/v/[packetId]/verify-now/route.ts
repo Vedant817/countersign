@@ -1,3 +1,4 @@
+import { routeBoundary } from '@/lib/route-boundary'
 /**
  * "Verify now" — spec §8.18, acceptance **AT-M18.2**, WP-18.
  *
@@ -157,7 +158,7 @@ interface PacketRouteContext {
   readonly params: Promise<{ packetId: string }>
 }
 
-export async function GET(request: Request, context: PacketRouteContext): Promise<Response> {
+async function handleGET(request: Request, context: PacketRouteContext): Promise<Response> {
   // `context.params` is a Promise in Next 15+; `await context` compiles but reads `undefined`.
   const { packetId } = await context.params
   const deps = verifierDeps()
@@ -379,3 +380,5 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 }
+
+export const GET = routeBoundary(handleGET, { paramPrefix: 'pkt', paramName: 'packetId' })

@@ -30,7 +30,7 @@ export const dynamic = 'force-dynamic'
 
 const requestSchema = z
   .object({
-    email: z.string().trim().min(3).max(254),
+    email: z.string().trim().email().max(254),
     password: z.string().min(1).max(1_024),
     businessName: z.string().trim().min(2).max(120),
     country: z

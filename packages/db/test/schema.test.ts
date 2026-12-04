@@ -392,7 +392,7 @@ describe('unique indexes are the replay / idempotency defence', () => {
     expect(deadlock.code).toBe('CS_CONFLICT')
     expect(deadlock.retryable).toBe(true)
 
-    expect(toRepoError(new Error('no sqlstate here')).code).toBe('CS_VALIDATION')
+    expect(toRepoError(new Error('no sqlstate here')).code).toBe('CS_INTERNAL')
   })
 
   it('unwraps the driver error, because a real insert never throws the SQLSTATE directly', () => {

@@ -1909,3 +1909,7 @@ Priority f explicitly requires a new append-only security log with outcomes and 
 ## 4 December 2026 (IST): patch vulnerable pinned dependencies
 
 Priority f authorizes security upgrades despite the blueprint's older exact pins. Registry/advisory evidence identified fixed same-major versions for Next, Zod, Undici, Vite and cross-spawn. Updated manifests and lockfile, scoped transitive overrides, and added a high/critical CI audit gate. All local gates passed except the protected formatting file; full tests 3534 passed and browser tests 37 passed. Three moderate development-only advisories need compatibility-range upgrades and remain documented in SECURITY_REVIEW.md.
+
+## 4 December 2026 (IST): fail closed at application security boundaries
+
+The hardening task requires missing webhook configuration to refuse unverified deliveries. The web route now returns 503 before ingestion when PAYPAL_WEBHOOK_ID is absent, while the package's configured-but-transiently-unavailable PENDING retry semantics remain intact and never process unverified rows. Wallet approval state now uses an account/token/expiry MAC; older raw pending cookies must restart approval. Production Origin checks and MCP self-calls use configured PUBLIC_BASE_URL to prevent Host-controlled destinations. Registered internal errors become sanitized upstream failures at HTTP boundaries without changing append-only core contracts.

@@ -1,3 +1,4 @@
+import { httpErrorStatus } from '@/lib/route-boundary'
 import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 import { csError } from '@countersign/core'
 import { requireBuyer } from '@/lib/auth'
@@ -11,7 +12,7 @@ async function handlePOST(request: Request): Promise<Response> {
   const buyer = await requireBuyer()
   if (!buyer.ok)
     return Response.json(toBody(buyer.error), {
-      status: buyer.error.code === 'CS_UNAUTHENTICATED' ? 401 : 403,
+      status: httpErrorStatus(buyer.error),
     })
   const parsed = enrollmentSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success)

@@ -21,6 +21,21 @@ import { csError, type CsError } from '@countersign/core'
 
 /** The public origin this request is served from, derived the way the rest of the app derives it. */
 export function requestOrigin(request: Request): string {
+  if (process.env['NODE_ENV'] === 'production') {
+    try {
+      const configured = new URL(process.env['PUBLIC_BASE_URL'] ?? '')
+      if (
+        configured.username ||
+        configured.password ||
+        (configured.protocol !== 'https:' &&
+          !(configured.protocol === 'http:' && isLoopbackHost(configured.host)))
+      )
+        throw new Error('invalid public origin')
+      return configured.origin
+    } catch {
+      throw csError('CS_INTERNAL', 'The public application origin is not configured correctly.')
+    }
+  }
   const url = new URL(request.url)
   const forwardedHost = request.headers.get('x-forwarded-host')
   const host = forwardedHost ?? request.headers.get('host') ?? url.host
@@ -42,6 +57,9 @@ function isLoopbackHost(host: string): boolean {
  * another port act as this one.
  */
 export function requireSameOrigin(request: Request): CsError | null {
+  if (request.headers.get('sec-fetch-site') === 'cross-site') {
+    return forbidden('The browser identified this as a cross-site request.')
+  }
   const origin = request.headers.get('origin')
   // No `Origin` at all: a non-browser client. See the file header for why this is allowed.
   if (origin === null) return null

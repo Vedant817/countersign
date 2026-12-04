@@ -10,7 +10,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { err, ok } from '@countersign/core'
+import { csError, err, ok } from '@countersign/core'
 import type * as DbModule from '@countersign/db'
 import type * as RateLimitModule from '@/lib/rate-limit'
 
@@ -79,6 +79,25 @@ beforeEach(async () => {
 })
 
 describe('POST /api/auth/login', () => {
+  it.each(['returned', 'thrown'])(
+    'sanitizes a %s database failure and returns 502',
+    async (kind) => {
+      if (kind === 'returned')
+        auth.authenticate.mockResolvedValue(
+          err(csError('CS_INTERNAL', 'SELECT password FROM users; private-diagnostic')),
+        )
+      else
+        auth.authenticate.mockRejectedValue(
+          new Error('SELECT password FROM users; private-diagnostic'),
+        )
+      const response = await POST(req({ email: MERCHANT.email, password: 'a password' }))
+      expect(response.status).toBe(502)
+      const body = await response.json()
+      expect(body.error.code).toBe('CS_INTERNAL')
+      expect(JSON.stringify(body)).not.toMatch(/SELECT|private-diagnostic|stack/u)
+      expect(auth.startSession).not.toHaveBeenCalled()
+    },
+  )
   it('signs the merchant in, rotates the session and names where to go next', async () => {
     const response = await POST(
       req({ email: MERCHANT.email, password: 'a password', next: '/disputes' }),

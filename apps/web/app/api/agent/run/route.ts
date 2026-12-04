@@ -1,3 +1,5 @@
+import { rowId } from '@/lib/route-boundary'
+import { httpErrorStatus } from '@/lib/route-boundary'
 import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/agent/run` — S-10's agent run, streamed as Server-Sent Events.
@@ -48,8 +50,8 @@ import { MCP_TOKEN_TTL_SECONDS, mintAgentToken } from '@/lib/mcp-token'
 
 const requestSchema = z
   .object({
-    user_id: z.string().min(1).max(128),
-    mandate_id: z.string().min(1).max(128),
+    user_id: rowId('usr'),
+    mandate_id: rowId('mdt'),
     agent_id: z
       .string()
       .max(128)
@@ -88,7 +90,7 @@ async function handlePOST(request: Request): Promise<Response> {
   const buyer = await requireBuyer()
   if (!buyer.ok) {
     return NextResponse.json(toBody(buyer.error), {
-      status: buyer.error.code === 'CS_UNAUTHENTICATED' ? 401 : 403,
+      status: httpErrorStatus(buyer.error),
     })
   }
 
@@ -104,14 +106,18 @@ async function handlePOST(request: Request): Promise<Response> {
   // the mandate does not get to learn that it is real.
   const ownedMandate = await requireOwnedMandate(buyer.value.id, body.mandate_id)
   if (!ownedMandate.ok) {
-    return NextResponse.json(toBody(ownedMandate.error), { status: 404 })
+    return NextResponse.json(toBody(ownedMandate.error), {
+      status: httpErrorStatus(ownedMandate.error),
+    })
   }
 
   // The agent bearer is minted below, so the agent key is checked by the same rule first: a bearer for an
   // agent this buyer has no mandate under is a credential for a key they do not hold.
   const ownedAgent = await requireOwnedAgent(buyer.value.id, body.agent_id)
   if (!ownedAgent.ok) {
-    return NextResponse.json(toBody(ownedAgent.error), { status: 404 })
+    return NextResponse.json(toBody(ownedAgent.error), {
+      status: httpErrorStatus(ownedAgent.error),
+    })
   }
 
   const token = await mintAgentToken({ agentId: body.agent_id })

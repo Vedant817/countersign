@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { randomBytes } from 'node:crypto'
+import { createVaultState } from '@/lib/vault-state'
 
 import { csError, err, ok } from '@countersign/core'
 
@@ -24,6 +26,12 @@ const BUYER = { id: 'usr_buyer', persona: 'BUYER', displayName: 'asha', email: '
 function req(query = '?approval_token_id=setup_123', cookie?: string): Request {
   const headers = new Headers()
   if (cookie) {
+    const token = cookie.slice('cs_vault_setup='.length)
+    if (!token.startsWith('v1.')) {
+      const state = createVaultState(BUYER.id, token)
+      if (!state.ok) throw new Error(state.error.code)
+      cookie = `cs_vault_setup=${state.value}`
+    }
     headers.set('cookie', cookie)
   }
   return new Request(`${URL}${query}`, {
@@ -33,6 +41,7 @@ function req(query = '?approval_token_id=setup_123', cookie?: string): Request {
 }
 
 beforeEach(() => {
+  vi.stubEnv('SESSION_SECRET', randomBytes(32).toString('hex'))
   vi.clearAllMocks()
   auth.requireBuyer.mockResolvedValue(ok(BUYER))
   mockCreatePaymentToken.mockResolvedValue(
@@ -55,7 +64,18 @@ beforeEach(() => {
   db.upsertWalletByToken.mockResolvedValue(ok({ id: 'wal_test_123' }))
 })
 
+afterEach(() => vi.unstubAllEnvs())
+
 describe('GET /api/wallet/vault/return', () => {
+  it('rejects an approval started by a different signed-in account before any provider or wallet write', async () => {
+    const state = createVaultState('usr_foreign', 'setup_123')
+    if (!state.ok) throw new Error(state.error.code)
+    const response = await GET(req('?approval_token_id=setup_123', `cs_vault_setup=${state.value}`))
+    expect(response.status).toBe(303)
+    expect(response.headers.get('location')).toContain('vault_error=missing_token')
+    expect(mockCreatePaymentToken).not.toHaveBeenCalled()
+    expect(db.upsertWalletByToken).not.toHaveBeenCalled()
+  })
   it('resumes the validated destination alongside PayPal approval parameters', async () => {
     const response = await GET(
       req('?next=%2Fagent&approval_token_id=setup_123', 'cs_vault_setup=setup_123'),

@@ -1,3 +1,4 @@
+import { httpErrorStatus } from '@/lib/route-boundary'
 import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * Finalize an owned buyer mandate. The request carries the browser's device signature and WebAuthn
@@ -102,7 +103,7 @@ async function handlePOST(request: Request): Promise<Response> {
   const buyer = await requireBuyer()
   if (!buyer.ok) {
     return NextResponse.json(toBody(buyer.error), {
-      status: buyer.error.code === 'CS_UNAUTHENTICATED' ? 401 : 403,
+      status: httpErrorStatus(buyer.error),
     })
   }
 

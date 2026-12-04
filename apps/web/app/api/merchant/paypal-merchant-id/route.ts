@@ -34,7 +34,7 @@ function clientAddress(request: Request): string {
 }
 
 function statusFor(error: CsError): number {
-  return HTTP_STATUS_BY_ERROR_CODE[error.code] ?? 500
+  return error.code === 'CS_INTERNAL' ? 502 : HTTP_STATUS_BY_ERROR_CODE[error.code]
 }
 
 const PAYPAL_MERCHANT_ID_REGEX = /^[A-Z0-9]{13}$/
@@ -44,6 +44,7 @@ const requestSchema = z
     paypalMerchantId: z
       .string()
       .trim()
+      .max(13)
       .transform((val) => val.toUpperCase())
       .refine((val) => PAYPAL_MERCHANT_ID_REGEX.test(val), {
         message: 'Must be a 13-character alphanumeric PayPal merchant ID.',
