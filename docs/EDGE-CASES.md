@@ -1,3 +1,11 @@
+# Priority g readiness boundaries (4 December 2026, IST)
+
+Origin authority: public-base-url.test.ts and the vault start/cancel tests cover forged Host,
+forwarding headers and request URLs; WebAuthn uses the same tested relying-party configuration.
+Health: readiness.test.ts covers unavailable configuration, database, migrations, signer and timeouts;
+readiness-signing.test.ts uses a real local HTTP listener and failed DB connection. The migrated
+PostgreSQL readiness.live.test.ts verifies exact migration history and unchanged data/relations.
+
 # Priority f hardening (4 December 2026, IST)
 
 Final security pass: `apps/web/lib/vault-state.test.ts` and vault callback tests reject foreign-user,

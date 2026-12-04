@@ -1,3 +1,14 @@
+## 4 December 2026 (IST): priority g, minimal health endpoints
+
+/health/live answers process liveness without imports, configuration, dependencies or audit writes.
+/health/ready bounds checks for validated configuration, database connectivity, exact applied
+migration hashes/timestamps and signing-service HTTP status. It returns only booleans and uses a
+READ ONLY migration query. Fresh-database tests prove repeated probes preserve rows and relations;
+unit/HTTP tests cover healthy, failed, mismatched and hung dependencies. /status remains the operator
+view. Acceptance: typecheck 0; lint 0; format:check 1 only for the protected scratch file;
+full tests 0 (191 files, 3593 passed, 1 pre-existing skip); all Playwright 0 (37 passed);
+secret-scan 0; NODE_ENV=production pnpm build 0.
+
 ## 4 December 2026 (IST): priority g, configured application origin
 
 All redirects, vault callbacks, MCP self-calls, evidence links and WebAuthn now use

@@ -80,3 +80,11 @@ merchant HTTP routing, durable application persistence, or ledger release.
 Buyer mandates use `/api/agent/mandate/prepare` and `/finalize` with a browser-held key. The legacy session and demo order endpoints are retired. Defender fixtures require `COUNTERSIGN_DEFENDER_FIXTURES=1` and are always disabled in production.
 
 Passkey confirmation is verified server-side before buyer mandate finalization. Set `PUBLIC_BASE_URL` to the exact HTTPS site origin (including a non-default port; localhost HTTP is allowed for development), then run `pnpm db:migrate` to apply migration 0011. Enrollment verifies attestation and stores only the COSE public key/counter. Assertions require UV, a matching signature and a single-use, short-lived server challenge bound to the pending mandate. No new secret is required. Existing local-only passkeys must enroll through this verified flow.
+
+## Deployment health
+
+`GET /health/live` is a dependency-free JSON liveness check. `GET /health/ready` returns 200 only
+when configuration, Postgres, the full migration history and the signing service are ready; failures
+return 503 with boolean checks. It never migrates, seeds, calls PayPal or writes audit events.
+`/status` remains the detailed operator diagnostic. Configure the public HTTPS origin through
+`PUBLIC_BASE_URL`; request Host and forwarding headers cannot choose redirects or WebAuthn authority.
