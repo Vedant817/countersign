@@ -87,15 +87,14 @@ export async function orderForAllow(
       orderId: null,
       paypalOrderId: null,
       orderStatus: null,
-      note: `A PayPal order was not created: ${error.userMessage ?? error.message}`,
+      note: `A PayPal order was not created: ${error.userMessage ?? 'The payment service is unavailable. Please try again.'}`,
     }
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+  } catch {
     return {
       orderId: null,
       paypalOrderId: null,
       orderStatus: null,
-      note: `A PayPal order was not created: ${message}`,
+      note: 'A PayPal order was not created: The payment service is unavailable. Please try again.',
     }
   }
 }
@@ -262,12 +261,26 @@ export interface OrderStatusView {
  * decided and recorded, and a route that re-fetched from PayPal could report a state the reconciler has
  * not yet written — two answers for one order, which is the drift `wh.process` exists to prevent (§8.12).
  */
-export async function readOrderStatus(orderId: string): Promise<Result<OrderStatusView, CsError>> {
+export async function readOrderStatus(
+  orderId: string,
+  agentId: string,
+): Promise<Result<OrderStatusView, CsError>> {
   const found = await repository.findOrderById(orderId as OrderId)
   if (!found.ok) return found
   const row = found.value
   if (row === undefined) {
     return { ok: false, error: csError('CS_NOT_FOUND', `No order ${orderId}.`) }
+  }
+  const attempt = await repository.findAttemptById(row.attempt_id as AttemptId)
+  if (!attempt.ok) return attempt
+  const agent = await repository.findAgentById(agentId as AgentId)
+  if (!agent.ok) return agent
+  const mandate = attempt.value
+    ? await repository.findMandateById(attempt.value.mandate_id as MandateId)
+    : null
+  if (mandate !== null && !mandate.ok) return mandate
+  if (!agent.value || !mandate?.ok || mandate.value?.user_id !== agent.value.user_id) {
+    return { ok: false, error: csError('CS_NOT_FOUND', 'The order was not found.') }
   }
   return {
     ok: true,

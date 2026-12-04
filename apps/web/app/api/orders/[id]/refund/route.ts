@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/orders/{id}/refund` — the merchant returns money, §8.11 / S-15.
  *
@@ -25,7 +26,6 @@ import {
   csError,
   HTTP_STATUS_BY_ERROR_CODE,
   money,
-  toBody,
   type CsError,
 } from '@countersign/core'
 import { REFUND_REASONS } from '@countersign/orders'
@@ -46,13 +46,19 @@ export const dynamic = 'force-dynamic'
 const amountSchema = z.union([
   z.literal('FULL'),
   z.strictObject({
-    minor: z.string().regex(/^\d+$/, 'minor must be a non-negative integer as a decimal string'),
+    minor: z
+      .string()
+      .max(16)
+      .regex(/^\d+$/, 'minor must be a non-negative integer as a decimal string'),
     currency: z.enum(CURRENCIES),
   }),
 ])
 
 const requestSchema = z.strictObject({
-  captureId: z.string().regex(/^cap_[A-Za-z0-9]+$/, 'captureId must be one of our cap_… row ids'),
+  captureId: z
+    .string()
+    .max(128)
+    .regex(/^cap_[A-Za-z0-9]+$/, 'captureId must be one of our cap_… row ids'),
   amount: amountSchema,
   reason: z.enum(REFUND_REASONS),
   /** EC-IDEM-5's form nonce. Bounded and charset-checked: it is hashed into a refund row id. */
@@ -71,7 +77,7 @@ function statusFor(error: CsError): number {
   return HTTP_STATUS_BY_ERROR_CODE[error.code]
 }
 
-export async function POST(request: Request, context: RefundRouteContext): Promise<Response> {
+async function handlePOST(request: Request, context: RefundRouteContext): Promise<Response> {
   const { id } = await context.params
 
   const originRefusal = requireSameOrigin(request)
@@ -146,3 +152,5 @@ export async function POST(request: Request, context: RefundRouteContext): Promi
 
   return NextResponse.json(outcome.value, { status: 200 })
 }
+
+export const POST = routeBoundary(handlePOST, { paramPrefix: 'ord' })

@@ -1,3 +1,4 @@
+import { routeBoundary, publicError } from '@/lib/route-boundary'
 /**
  * `POST /api/webhooks/paypal` - spec **§8.12** (M12), **§12.3**, decisions **D12**, **D13**.
  *
@@ -265,9 +266,7 @@ function respond(ack: WebhookAck): Response {
     JSON.stringify({
       outcome: ack.outcome,
       paypalEventId: ack.paypalEventId,
-      ...(ack.error === null
-        ? {}
-        : { error: { code: ack.error.code, message: ack.error.message } }),
+      ...(ack.error === null ? {} : publicError(ack.error)),
     }),
     {
       status: ack.status,
@@ -279,7 +278,7 @@ function respond(ack: WebhookAck): Response {
   )
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   try {
     /*
      * The bytes and the headers are read inside the try, so a body that cannot be read is a 503 like any other
@@ -310,7 +309,6 @@ export async function POST(request: Request): Promise<Response> {
       .child({ module: 'webhooks' })
       .error('the webhook route failed before it could produce an acknowledgement', {
         code: detail.code,
-        message: detail.message,
       })
     return respond({
       status: 503,
@@ -334,3 +332,5 @@ export async function POST(request: Request): Promise<Response> {
  * A `GET` on a webhook endpoint is a probe, and answering it with 200 invites a reader to believe the endpoint
  * is healthy. Next answers 405 when only `POST` is defined, which is the correct reply and costs nothing.
  */
+
+export const POST = routeBoundary(handlePOST, { origin: false, maxBytes: 1048576 })

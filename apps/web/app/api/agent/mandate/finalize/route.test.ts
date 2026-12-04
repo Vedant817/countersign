@@ -136,19 +136,11 @@ describe('POST /api/agent/mandate/finalize', () => {
     expect(body).not.toHaveProperty('enc_private_key')
   })
 
-  it('ignores a user_id in the body and uses the cookie buyer', async () => {
-    const response = await POST(
-      req(validBody({ user_id: 'usr_someone_else', mandate_id: 'mdt_someone_else' })),
-    )
-    const { status } = await read(response)
-    expect(status).toBe(200)
-    expect(agent.finalizeAgentSession).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: BUYER.id }),
-    )
-    // The token and signature still count — only the claim about identity is dropped.
-    expect(agent.finalizeAgentSession).toHaveBeenCalledWith(
-      expect.objectContaining({ pending: 'pending-token', prepareId: 'prepare_1' }),
-    )
+  it('rejects caller-supplied identity before any side effect', async () => {
+    const response = await POST(req(validBody({ user_id: 'usr_someone_else' })))
+    expect(response.status).toBe(400)
+    expect((await response.json()).error.code).toBe('CS_VALIDATION')
+    expect(agent.finalizeAgentSession).not.toHaveBeenCalled()
   })
 
   it('refuses an anonymous request with 401 and calls nothing', async () => {

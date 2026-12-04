@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/intent/compile` — a buyer's sentence becomes a proposed spending mandate.
  *
@@ -17,13 +18,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import {
-  csError,
-  HTTP_STATUS_BY_ERROR_CODE,
-  toBody,
-  type CsError,
-  type UserId,
-} from '@countersign/core'
+import { csError, HTTP_STATUS_BY_ERROR_CODE, type CsError, type UserId } from '@countersign/core'
 import { readBack } from '@countersign/compiler'
 
 import { requireBuyer } from '@/lib/auth'
@@ -64,7 +59,7 @@ function statusFor(error: CsError): number {
   return STATUS_BY_CODE[error.code] ?? 500
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   const originRefusal = requireSameOrigin(request)
   if (originRefusal !== null) {
     return NextResponse.json(toBody(originRefusal), { status: statusFor(originRefusal) })
@@ -142,3 +137,5 @@ export async function POST(request: Request): Promise<Response> {
 
   return NextResponse.json(body, { status: 200 })
 }
+
+export const POST = routeBoundary(handlePOST, {})

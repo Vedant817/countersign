@@ -119,19 +119,11 @@ describe('POST /api/agent/mandate/prepare', () => {
     expect(status).toBe(200)
   })
 
-  it('ignores a user_id in the body and uses the cookie buyer', async () => {
-    const response = await POST(
-      req(validBody({ user_id: 'usr_someone_else', intent: 'Buy shoes under $20' })),
-    )
-    const { status } = await read(response)
-    expect(status).toBe(200)
-    expect(agent.prepareAgentSession).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: BUYER.id }),
-    )
-    // The body's sentence still counts — only its claim about identity is dropped.
-    expect(agent.prepareAgentSession).toHaveBeenCalledWith(
-      expect.objectContaining({ intent: 'Buy shoes under $20' }),
-    )
+  it('rejects caller-supplied identity before any side effect', async () => {
+    const response = await POST(req(validBody({ user_id: 'usr_someone_else' })))
+    expect(response.status).toBe(400)
+    expect((await response.json()).error.code).toBe('CS_VALIDATION')
+    expect(agent.prepareAgentSession).not.toHaveBeenCalled()
   })
 
   it('refuses an anonymous request with 401 and calls nothing', async () => {

@@ -1,3 +1,11 @@
+# Priority f hardening (4 December 2026, IST)
+
+`apps/web/lib/api-boundaries.test.ts` exercises every API entry point for invalid query input and
+oversized streamed bodies. `route-boundary.test.ts` covers malformed ids and exception/SQL redaction.
+M14's route tests reject foreign-owner order reads even with a valid agent bearer. Mandate route tests
+reject injected identity fields before signing. Existing order route tests retain merchant ownership,
+malformed JSON, enum, line-count and money rejection cases. No core public contracts were changed.
+
 # WP-14 transport checks
 
 The repository-wide generated ledger remains [EDGE_CASES.md](EDGE_CASES.md).

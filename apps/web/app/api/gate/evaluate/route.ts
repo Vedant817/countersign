@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/gate/evaluate` — spec §9's `api/gate/evaluate`, and the Gate's first call site in an app.
  *
@@ -27,7 +28,6 @@ import { z } from 'zod'
 
 import {
   csError,
-  toBody,
   type AgentId,
   type AttemptId,
   type CheckoutId,
@@ -37,6 +37,8 @@ import { evaluate } from '@countersign/gate'
 import { orchestratorStoreFromRepos } from '@countersign/orchestrator'
 
 import { gateRuntime } from '@/lib/gate-runtime'
+import { requireBuyer } from '@/lib/auth'
+import { requireOwnedAgent, requireOwnedMandate } from '@/lib/session'
 
 /** Bounds are §8.0 rule "bound every wire input": an unbounded chain is a memory-exhaustion vector. */
 const MAX_TOKEN_CHARS = 64 * 1024
@@ -66,7 +68,7 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   CS_INTERNAL: 503,
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   let raw: unknown
   try {
     raw = await request.json()
@@ -97,6 +99,26 @@ export async function POST(request: Request): Promise<Response> {
     )
   }
 
+  const buyer = await requireBuyer()
+  if (!buyer.ok)
+    return NextResponse.json(toBody(buyer.error), {
+      status:
+        buyer.error.code === 'CS_UNAUTHENTICATED'
+          ? 401
+          : buyer.error.code === 'CS_FORBIDDEN'
+            ? 403
+            : 502,
+    })
+  const mandate = await requireOwnedMandate(buyer.value.id, parsed.data.mandate_id)
+  if (!mandate.ok)
+    return NextResponse.json(toBody(mandate.error), {
+      status: mandate.error.code === 'CS_NOT_FOUND' ? 404 : 502,
+    })
+  const agent = await requireOwnedAgent(buyer.value.id, parsed.data.agent_id)
+  if (!agent.ok)
+    return NextResponse.json(toBody(agent.error), {
+      status: agent.error.code === 'CS_NOT_FOUND' ? 404 : 502,
+    })
   const runtime = await gateRuntime()
   if (!runtime.ok) {
     return NextResponse.json(toBody(runtime.error), {
@@ -170,3 +192,5 @@ export async function POST(request: Request): Promise<Response> {
     { status: 200 },
   )
 }
+
+export const POST = routeBoundary(handlePOST, {})

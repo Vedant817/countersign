@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/merchant/paypal-merchant-id` — link a merchant's PayPal merchant ID.
  *
@@ -14,7 +15,7 @@ import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { csError, HTTP_STATUS_BY_ERROR_CODE, newId, toBody, type CsError } from '@countersign/core'
+import { csError, HTTP_STATUS_BY_ERROR_CODE, newId, type CsError } from '@countersign/core'
 import { appendAudit, setPaypalMerchantId } from '@countersign/db'
 
 import { requireMerchant } from '@/lib/auth'
@@ -50,7 +51,7 @@ const requestSchema = z
   })
   .strict()
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   const originRefusal = requireSameOrigin(request)
   if (originRefusal !== null) {
     return NextResponse.json(toBody(originRefusal), { status: 403 })
@@ -138,3 +139,5 @@ export async function POST(request: Request): Promise<Response> {
     { status: 200 },
   )
 }
+
+export const POST = routeBoundary(handlePOST, {})

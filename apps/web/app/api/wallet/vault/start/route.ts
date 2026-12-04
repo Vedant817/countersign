@@ -1,11 +1,14 @@
+import { routeBoundary } from '@/lib/route-boundary'
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { invalidRequest } from '@/lib/route-boundary'
 
 import { requireBuyer } from '@/lib/auth'
 import { paypalClient } from '@/lib/paypal-client'
 import { startVault } from '@/lib/wallet-vault'
 import { walletNext } from '@/lib/wallet-next'
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const buyer = await requireBuyer()
   if (!buyer.ok) {
     return NextResponse.json(
@@ -34,6 +37,15 @@ export async function POST(request: Request) {
 
   const base = new URL(request.url).origin
   const form = await request.formData().catch(() => null)
+  if (
+    request.body !== null &&
+    (form === null ||
+      !z.strictObject({ next: z.string().max(512).optional() }).safeParse(Object.fromEntries(form))
+        .success ||
+      [...form.keys()].length !== new Set(form.keys()).size)
+  ) {
+    return invalidRequest('The wallet form is invalid.')
+  }
   const rawNext = form?.get('next')
   const next = walletNext(typeof rawNext === 'string' ? rawNext : undefined)
   const query = next === '/wallet' ? '' : `?next=${encodeURIComponent(next)}`
@@ -70,3 +82,5 @@ export async function POST(request: Request) {
   })
   return response
 }
+
+export const POST = routeBoundary(handlePOST, {})

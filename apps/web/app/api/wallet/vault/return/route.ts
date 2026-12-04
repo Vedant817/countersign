@@ -1,3 +1,4 @@
+import { routeBoundary } from '@/lib/route-boundary'
 import { NextResponse } from 'next/server'
 
 import { newId, type WalletId } from '@countersign/core'
@@ -24,7 +25,11 @@ function getCookie(request: Request, name: string): string | undefined {
   for (const part of header.split(';')) {
     const [k, ...v] = part.trim().split('=')
     if (k === name) {
-      return decodeURIComponent(v.join('='))
+      try {
+        return decodeURIComponent(v.join('='))
+      } catch {
+        return undefined
+      }
     }
   }
   return undefined
@@ -59,7 +64,7 @@ function toVaultErrorCode(code: string): string {
   }
 }
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const base = new URL(request.url).origin
   const destination = walletNext(new URL(request.url).searchParams.get('next') ?? undefined)
   const errorPath = (code: string) => walletReturnPath(destination, ['vault_error', code])
@@ -118,3 +123,5 @@ export async function GET(request: Request) {
   const target = destination === '/wallet' ? '/wallet?saved=1' : destination
   return clearVaultCookie(NextResponse.redirect(new URL(target, base), 303))
 }
+
+export const GET = routeBoundary(handleGET, {})

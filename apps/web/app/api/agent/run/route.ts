@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/agent/run` — S-10's agent run, streamed as Server-Sent Events.
  *
@@ -27,14 +28,7 @@
  *
  * Requires buyer sign-in and ownership of both mandate and agent. No demo flag grants authority.
  */
-import {
-  csError,
-  systemClock,
-  toBody,
-  type AgentId,
-  type MandateId,
-  type UserId,
-} from '@countersign/core'
+import { csError, systemClock, type AgentId, type MandateId, type UserId } from '@countersign/core'
 import { createMCPClient } from '@ai-sdk/mcp'
 import {
   runScriptedShopper,
@@ -56,7 +50,10 @@ const requestSchema = z
   .object({
     user_id: z.string().min(1).max(128),
     mandate_id: z.string().min(1).max(128),
-    agent_id: z.string().regex(/^agt_[A-Za-z0-9_-]+$/u),
+    agent_id: z
+      .string()
+      .max(128)
+      .regex(/^agt_[A-Za-z0-9_-]+$/u),
     message: z.string().min(1).max(500),
     mode: z.enum(['llm', 'scripted', 'compromised', 'instructed']).default('llm'),
     /** The SKU the scripted shopper should target. Ignored by the LLM path. */
@@ -67,7 +64,7 @@ const requestSchema = z
   })
   .strict()
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   let raw: unknown
   try {
     raw = await request.json()
@@ -229,7 +226,7 @@ function toSse(events: AsyncIterable<ShopEvent>): ReadableStream<Uint8Array> {
           return
         }
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(next.value)}\n\n`))
-      } catch (cause) {
+      } catch {
         // The agent loop does not throw, but the SSE writer is the last place a surprise would land and
         // a half-open stream would leave the UI spinning. Close it with a frame that says what happened.
         controller.enqueue(
@@ -240,7 +237,7 @@ function toSse(events: AsyncIterable<ShopEvent>): ReadableStream<Uint8Array> {
               data: {
                 error: {
                   code: 'CS_INTERNAL',
-                  message: cause instanceof Error ? cause.message : 'stream failure',
+                  message: 'The agent could not complete this request. Please try again.',
                 },
               },
             })}\n\n`,
@@ -257,3 +254,5 @@ function toSse(events: AsyncIterable<ShopEvent>): ReadableStream<Uint8Array> {
 
 /** Re-exported so a test can assert the bearer lifetime the run mints without importing `jose` itself. */
 export { MCP_TOKEN_TTL_SECONDS }
+
+export const POST = routeBoundary(handlePOST, {})

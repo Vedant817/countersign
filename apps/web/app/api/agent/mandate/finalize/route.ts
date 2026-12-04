@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * Finalize an owned buyer mandate. The request carries the browser's device signature and WebAuthn
  * proof. The session service checks the sealed pending state and verifies/consumes the passkey
@@ -7,7 +8,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { csError, toBody } from '@countersign/core'
+import { csError } from '@countersign/core'
 import { readbackSummaryLine } from '@countersign/agent'
 
 import { finalizeAgentSession } from '@/lib/agent-session'
@@ -27,7 +28,7 @@ const MAX_SIGNATURE_CHARS = 512
  * the rule here is stronger than "refuse it" — **the body gets no vote on whose mandate this is**. An
  * unknown key is ignored rather than argued with, and the buyer id used is `requireBuyer`'s.
  */
-const requestSchema = z.object({
+const requestSchema = z.strictObject({
   stepUpProof: stepUpProofSchema,
   /** The `pending` token `POST /api/agent/mandate/prepare` returned. */
   pending: z.string().trim().min(1).max(8192),
@@ -65,7 +66,7 @@ function statusFor(code: string): number {
   }
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   const originRefusal = requireSameOrigin(request)
   if (originRefusal !== null) {
     return NextResponse.json(toBody(originRefusal), { status: statusFor(originRefusal.code) })
@@ -130,3 +131,5 @@ export async function POST(request: Request): Promise<Response> {
     expires_at_epoch_sec: finalized.value.expiresAtEpochSec,
   })
 }
+
+export const POST = routeBoundary(handlePOST, {})

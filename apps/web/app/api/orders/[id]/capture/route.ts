@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/orders/{id}/capture` — the merchant's "this parcel has shipped", §8.11 / S-15.
  *
@@ -24,7 +25,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { csError, HTTP_STATUS_BY_ERROR_CODE, toBody, type CsError } from '@countersign/core'
+import { csError, HTTP_STATUS_BY_ERROR_CODE, type CsError } from '@countersign/core'
 
 import { requireMerchant } from '@/lib/auth'
 import { merchantIdFor } from '@/lib/merchant-context'
@@ -65,7 +66,7 @@ function statusFor(error: CsError): number {
   return HTTP_STATUS_BY_ERROR_CODE[error.code]
 }
 
-export async function POST(request: Request, context: CaptureRouteContext): Promise<Response> {
+async function handlePOST(request: Request, context: CaptureRouteContext): Promise<Response> {
   const { id } = await context.params
 
   const originRefusal = requireSameOrigin(request)
@@ -137,3 +138,5 @@ export async function POST(request: Request, context: CaptureRouteContext): Prom
 
   return NextResponse.json(outcome.value, { status: 200 })
 }
+
+export const POST = routeBoundary(handlePOST, { paramPrefix: 'ord' })

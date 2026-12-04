@@ -1,7 +1,8 @@
+import { routeBoundary } from '@/lib/route-boundary'
 import { NextResponse } from 'next/server'
 import { walletNext, walletReturnPath } from '@/lib/wallet-next'
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const base = new URL(request.url).origin
   const next = walletNext(new URL(request.url).searchParams.get('next') ?? undefined)
   const response = NextResponse.redirect(
@@ -17,3 +18,5 @@ export async function GET(request: Request) {
   })
   return response
 }
+
+export const GET = routeBoundary(handleGET, {})

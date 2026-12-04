@@ -11,6 +11,7 @@
 import type { AuthInfo, CallToolResult } from '@modelcontextprotocol/server'
 import { createMcpHandler, withMcpAuth } from 'mcp-handler'
 import { z } from 'zod'
+import { routeBoundary, publicError, rowId } from '@/lib/route-boundary'
 
 import { csError, systemClock, type CsError, type Result } from '@countersign/core'
 import {
@@ -67,10 +68,7 @@ function toolError(cause: CsError): CallToolResult {
         type: 'text',
         text: JSON.stringify({
           error: {
-            code: cause.code,
-            message: cause.message,
-            userMessage: cause.userMessage,
-            details: jsonSafe(cause.details),
+            ...publicError(cause).error,
           },
         }),
       },
@@ -117,7 +115,7 @@ const createCheckoutInput = z.object({
 })
 
 const submitCheckoutInput = z.object({
-  checkout_id: z.string().min(4).max(128),
+  checkout_id: rowId('chk'),
   mandate_id: z
     .string()
     .max(128)
@@ -126,7 +124,7 @@ const submitCheckoutInput = z.object({
   l3b: z.string().min(1).max(65_536),
 })
 
-const getOrderStatusInput = z.object({ order_id: z.string().min(1).max(128) })
+const getOrderStatusInput = z.strictObject({ order_id: rowId('ord') })
 
 /* ------------------------------------------------------------------------------------------ */
 /* The §8.9 wire shapes                                                                          */
@@ -306,7 +304,10 @@ function registerMerchantTools(
     async ({ order_id }, ctx) => {
       const denied = scopeError(ctx.http?.authInfo, MCP_READ_SCOPE)
       if (denied !== undefined) return toolError(denied)
-      const found = await readOrderStatus(order_id)
+      const agentId = agentIdFromAuth(ctx.http?.authInfo)
+      if (agentId === null)
+        return toolError(csError('CS_UNAUTHENTICATED', 'An agent bearer is required.'))
+      const found = await readOrderStatus(order_id, agentId)
       if (!found.ok) return toolError(found.error)
       return toolResult({
         order_id: found.value.order_id,
@@ -341,4 +342,5 @@ const authenticated = withMcpAuth(
   { required: true },
 )
 
-export { authenticated as GET, authenticated as POST }
+export const GET = routeBoundary(authenticated, { origin: false })
+export const POST = routeBoundary(authenticated, { origin: false })

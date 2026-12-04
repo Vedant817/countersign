@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `GET /api/disputes/demo/pdf?case=…` — the demo evidence packet download.
  *
@@ -11,7 +12,7 @@
 import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 
-import { HTTP_STATUS_BY_ERROR_CODE, toBody } from '@countersign/core'
+import { HTTP_STATUS_BY_ERROR_CODE } from '@countersign/core'
 
 import { disputesUseDemoView } from '@/lib/dispute-queue'
 import { requireMerchant } from '@/lib/auth'
@@ -23,7 +24,7 @@ function isCaseId(value: string): value is DefenderCaseId {
   return (CASE_IDS as readonly string[]).includes(value)
 }
 
-export async function GET(request: Request): Promise<NextResponse> {
+async function handleGET(request: Request): Promise<NextResponse> {
   if (!disputesUseDemoView()) {
     return NextResponse.json(
       {
@@ -80,3 +81,5 @@ export async function GET(request: Request): Promise<NextResponse> {
 }
 
 export const dynamic = 'force-dynamic'
+
+export const GET = routeBoundary(handleGET, {})

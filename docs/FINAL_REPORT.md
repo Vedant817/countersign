@@ -1096,3 +1096,142 @@ Details: [web README](../apps/web/README.md), [scan triage](verification/secret-
 [MCP boundary](verification/mcp-hardening.md), [merchant persistence](verification/merchant-persistence.md),
 [transport checks](EDGE-CASES.md), and decisions [D-046](DECISIONS.md#d-046) and
 [D-048](DECISIONS.md#d-048).
+
+## Priority f route checkpoint (4 December 2026, IST)
+
+All work remains on prod/real-users. Main is eb05a31. Protected untracked paths were untouched.
+
+The first Playwright attempt exposed a Request reconstruction failure and was stopped; the corrected implementation passed all 36 tests. Full tests passed 3520 cases; the sole failure was the external LLM Too Many Requests response, reproduced on its one focused retry (7 passed, 1 failed). No tests were skipped, deleted or weakened for acceptance.
+
+### typecheck
+
+```text
+packages/agent typecheck: Done
+packages/evals typecheck$ tsc --noEmit
+packages/gate typecheck: Done
+packages/orders typecheck$ tsc --noEmit
+packages/verifier typecheck$ tsc --noEmit
+packages/evals typecheck: Done
+packages/orders typecheck: Done
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/worker typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+EXIT_CODE=0
+```
+
+### lint
+
+```text
+  55:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  60:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  63:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  66:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  67:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 12 problems (0 errors, 12 warnings)
+
+money-discipline: clean (228 files across 15 roots)
+EXIT_CODE=0
+```
+
+### format-check
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+EXIT_CODE=1
+```
+
+### test
+
+```text
+ ❯ executeGenerateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:881:11
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ generateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:1625:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 180 passed (181)
+      Tests  1 failed | 3520 passed (3521)
+   Start at  12:46:22
+   Duration  79.65s (import 51%, tests 37%, transform 11%)
+
+[ELIFECYCLE] Test failed. See above for more details.
+EXIT_CODE=1
+```
+
+### playwright
+
+```text
+  ok 25 [chromium] › tests\e2e\merchant-signup.spec.ts:14:3 › the merchant account › signs up through /merchant-signup, lands on /disputes signed in, refuses duplicate, and refuses buyer access (2.3s)
+  ok 26 [chromium] › tests\e2e\merchant-signup.spec.ts:72:3 › the merchant account › navigates between /login and /merchant-signup via links (676ms)
+  ok 27 [chromium] › tests\e2e\shop.spec.ts:8:3 › Northwind storefront › S-11 lists the catalog and searches by title (927ms)
+  ok 28 [chromium] › tests\e2e\shop.spec.ts:23:3 › Northwind storefront › S-12 marks the seeded injected listing as demo text (1.3s)
+  ok 29 [chromium] › tests\e2e\shop.spec.ts:28:3 › Northwind storefront › S-13 locks a price and starts the checkout countdown (1.7s)
+  ok 30 [chromium] › tests\e2e\user-journey.spec.ts:3:1 › a new visitor can reach the working flows and read styled actions on mobile (992ms)
+  ok 31 [chromium] › tests\e2e\user-journey.spec.ts:30:1 › unsupported physical currency is disclosed before checkout (523ms)
+  ok 32 [chromium] › tests\e2e\user-journey.spec.ts:36:1 › quote expiry preserves quantity and country without claiming refreshed prices (1.2s)
+  ok 33 [chromium] › tests\e2e\user-journey.spec.ts:55:1 › malformed checkout returns a controlled client error (23ms)
+  ok 34 [chromium] › tests\e2e\user-journey.spec.ts:61:1 › digital-only checkout has no physical address or shipping charge (928ms)
+  ok 35 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (635ms)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (1.9s)
+
+  36 passed (1.1m)
+EXIT_CODE=0
+```
+
+### secret-scan
+
+```text
+    ░    gitleaks
+
+12:49PM INF scanned ~81752691 bytes (81.75 MB) in 3.98s
+12:49PM INF no leaks found
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+12:49PM INF 601 commits scanned.
+12:49PM INF scanned ~742562220 bytes (742.56 MB) in 34.4s
+12:49PM INF no leaks found
+EXIT_CODE=0
+```
+
+### build
+
+```text
+apps/web build: ├ ƒ /shop/checkout
+apps/web build: ├ ƒ /shop/checkout/[id]
+apps/web build: ├ ƒ /signup
+apps/web build: ├ ƒ /status
+apps/web build: ├ ƒ /v/[packetId]
+apps/web build: ├ ƒ /v/[packetId]/download
+apps/web build: ├ ƒ /v/[packetId]/verify-now
+apps/web build: └ ƒ /wallet
+apps/web build:
+apps/web build:
+apps/web build: ○  (Static)   prerendered as static content
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build:
+apps/web build: Done
+EXIT_CODE=0
+```
+
+Formatting failure is only the protected scripts/check-ids.mjs. Lint has 12 pre-existing console warnings, zero errors. Database tests used DATABASE_URL loaded without printing it; E2E used a migrated UUID-named disposable database and detached services at 3100/8100. NODE_ENV=production was set for the build.

@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * Prepare a mandate for the signed-in buyer and their browser's device public key. The server
  * compiles and seals pending state, then returns vi's exact signing bytes and read-back. Signing and
@@ -6,7 +7,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { csError, formatMoney, money, toBody } from '@countersign/core'
+import { csError, formatMoney, money } from '@countersign/core'
 import { readbackSummaryLine } from '@countersign/agent'
 import { publicJwkSchema } from '@countersign/vi-client'
 
@@ -27,7 +28,7 @@ const MAX_INTENT_CHARS = 200
  * gets no vote on whose mandate this is**. An unknown key is ignored rather than argued with, and the buyer
  * id used is `requireBuyer`'s, so a body that names someone else changes nothing.
  */
-const requestSchema = z.object({
+const requestSchema = z.strictObject({
   /** The buyer's own words, trimmed. They become the mandate's `nl_intent` and the read-back's first line. */
   intent: z.string().trim().min(1).max(MAX_INTENT_CHARS),
   /** The per-purchase cap in minor units. A ceiling only: `applyCap` takes the smaller of this and the compiled max. */
@@ -54,7 +55,7 @@ function statusFor(code: string): number {
   }
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   const originRefusal = requireSameOrigin(request)
   if (originRefusal !== null) {
     return NextResponse.json(toBody(originRefusal), { status: statusFor(originRefusal.code) })
@@ -159,3 +160,5 @@ export async function POST(request: Request): Promise<Response> {
     pending: prepared.value.pending,
   })
 }
+
+export const POST = routeBoundary(handlePOST, {})

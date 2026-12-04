@@ -1,10 +1,11 @@
-import { csError, toBody } from '@countersign/core'
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
+import { csError } from '@countersign/core'
 import { requireBuyer } from '@/lib/auth'
 import { requireSameOrigin } from '@/lib/same-origin'
 import { ceremonySchema } from '@/lib/webauthn-schema'
 import { issueStepUp } from '@/lib/webauthn-server'
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   const origin = requireSameOrigin(request)
   if (origin) return Response.json(toBody(origin), { status: 403 })
   const buyer = await requireBuyer()
@@ -24,3 +25,5 @@ export async function POST(request: Request): Promise<Response> {
         status: result.error.code === 'CS_INTERNAL' ? 503 : 403,
       })
 }
+
+export const POST = routeBoundary(handlePOST, {})

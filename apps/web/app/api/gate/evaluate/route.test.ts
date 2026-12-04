@@ -1,3 +1,14 @@
+import { ok } from '@countersign/core'
+const guard = vi.hoisted(() => ({
+  requireBuyer: vi.fn(async () => ok({ id: 'usr_owner' })),
+  requireOwnedMandate: vi.fn(async () => ok({})),
+  requireOwnedAgent: vi.fn(async () => ok({})),
+}))
+vi.mock('@/lib/auth', () => ({ requireBuyer: guard.requireBuyer }))
+vi.mock('@/lib/session', () => ({
+  requireOwnedAgent: guard.requireOwnedAgent,
+  requireOwnedMandate: guard.requireOwnedMandate,
+}))
 /**
  * `POST /api/gate/evaluate` — the transport, not the Gate.
  *
@@ -59,7 +70,8 @@ describe('POST /api/gate/evaluate refuses rather than guessing', () => {
     }
     expect(body.error.code).toBe('CS_INTERNAL')
     // A judge running this locally should be told which variable to set, not handed a stack trace.
-    expect(body.error.details?.missing).toEqual([...ENV_KEYS])
+    expect(body.error.details).toBeUndefined()
+    expect(body.error.message).not.toMatch(/DATABASE_URL|SELECT|stack/u)
     expect(body.error.userMessage).not.toContain('undefined')
   })
 
@@ -70,7 +82,8 @@ describe('POST /api/gate/evaluate refuses rather than guessing', () => {
     const response = await POST(request(VALID))
     expect(response.status).toBe(503)
     const body = (await response.json()) as { error: { details?: { missing?: string[] } } }
-    expect(body.error.details?.missing).toEqual(['VI_SERVICE_TOKEN', 'GATE_SIGNING_KEY'])
+    expect(body.error.details).toBeUndefined()
+    expect((body as { error: { code: string } }).error.code).toBe('CS_INTERNAL')
   })
 
   it('rejects a body that is not JSON', async () => {

@@ -74,7 +74,8 @@ describe('orderForAllow', () => {
     expect(result.orderId).toBeNull()
     expect(result.paypalOrderId).toBeNull()
     expect(result.orderStatus).toBeNull()
-    expect(result.note).toContain('boom')
+    expect(result.note).toContain('Please try again.')
+    expect(result.note).not.toContain('boom')
   })
 
   it('(d) does not throw, returns null ids and note with error message when place throws', async () => {
@@ -85,6 +86,7 @@ describe('orderForAllow', () => {
     expect(result.orderId).toBeNull()
     expect(result.paypalOrderId).toBeNull()
     expect(result.orderStatus).toBeNull()
-    expect(result.note).toContain('network down')
+    expect(result.note).toContain('Please try again.')
+    expect(result.note).not.toContain('network down')
   })
 })

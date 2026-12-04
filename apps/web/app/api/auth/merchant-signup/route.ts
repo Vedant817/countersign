@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/auth/merchant-signup` — create a merchant account.
  *
@@ -17,7 +18,7 @@ import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { csError, newId, toBody, type CsError } from '@countersign/core'
+import { csError, newId, type CsError } from '@countersign/core'
 import { appendAudit } from '@countersign/db'
 
 import { normalizeEmail, registerMerchant, SIGNUP_MIN_PASSWORD, startSession } from '@/lib/auth'
@@ -68,7 +69,7 @@ function emailDomain(email: string): string {
   return email.split('@')[1] ?? ''
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   const originRefusal = requireSameOrigin(request)
   if (originRefusal !== null) return NextResponse.json(toBody(originRefusal), { status: 403 })
 
@@ -177,3 +178,5 @@ export async function POST(request: Request): Promise<Response> {
     { status: 201 },
   )
 }
+
+export const POST = routeBoundary(handlePOST, {})

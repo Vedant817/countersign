@@ -159,7 +159,10 @@ describe('POST /api/auth/signup', () => {
     const response = await POST(req({ email: BUYER.email, password: PASSWORD }))
     const { status, body } = await read(response)
     expect(status).toBe(503)
-    expect(body).toEqual({ error: 'Sign-in is temporarily unavailable. Try again shortly.' })
+    expect(body).toEqual({
+      error: expect.objectContaining({ code: 'CS_INTERNAL', message: expect.any(String) }),
+    })
+    expect(JSON.stringify(body)).not.toMatch(/Postgres|connection lost|stack/u)
     expect(auth.registerBuyer).not.toHaveBeenCalled()
     expect(auth.startSession).not.toHaveBeenCalled()
   })

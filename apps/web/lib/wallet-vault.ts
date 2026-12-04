@@ -68,6 +68,19 @@ export async function startVault(
     )
   }
 
+  try {
+    const approval = new URL(approveLink.href)
+    if (
+      !['https://www.paypal.com', 'https://www.sandbox.paypal.com'].includes(approval.origin) ||
+      approval.username ||
+      approval.password
+    ) {
+      return err(csError('PP_UNAVAILABLE', 'PayPal returned an invalid approval URL.'))
+    }
+  } catch {
+    return err(csError('PP_UNAVAILABLE', 'PayPal returned an invalid approval URL.'))
+  }
+
   return ok({
     setupTokenId: token.id,
     approveUrl: approveLink.href,

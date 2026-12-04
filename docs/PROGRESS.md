@@ -1,3 +1,14 @@
+## 4 December 2026 (IST): priority f, route hardening
+
+Added a shared HTTP boundary to every API handler: bounded streamed bodies, strict query schemas,
+resource-id validation, Origin checks, and generic typed dependency failures. Internal, SQL and provider
+diagnostics are removed from public errors. Agent stream errors and order-placement failures no longer
+echo thrown messages. Mandate routes reject caller-supplied authority; Gate evaluation requires the
+buyer and owned mandate/agent; MCP order reads resolve ownership through the attempt and mandate.
+Vault setup validates its form and PayPal approval origins; malformed cookie encodings fail closed.
+Regression coverage includes every API entry point, streamed size limits, and a foreign-agent IDOR.
+Required acceptance is being run before the focused commit; results belong in FINAL_REPORT.md.
+
 ## 4 December 2026 (IST): real agent evals restored
 
 Restored agent-acceptance.mts and agent-refusal.mts against the current authenticated /api/agent/run

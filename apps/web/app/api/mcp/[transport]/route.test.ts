@@ -47,6 +47,12 @@ vi.mock('@countersign/db', async (importOriginal) => {
       ok: true as const,
       value: rows.find((row) => row.sku === sku),
     }),
+    findAttemptById: async () => ({ ok: true, value: { mandate_id: 'mdt_owner' } }),
+    findAgentById: async (id: string) => ({
+      ok: true,
+      value: { id, user_id: id === 'agt_foreign' ? 'usr_foreign' : 'usr_owner' },
+    }),
+    findMandateById: async () => ({ ok: true, value: { user_id: 'usr_owner' } }),
     findOrderById: async (orderId: string) => ({
       ok: true as const,
       value:
@@ -154,6 +160,19 @@ beforeAll(async () => {
 afterAll(() => vi.unstubAllEnvs())
 
 describe('the merchant MCP route', () => {
+  it("does not disclose another buyer's order to a valid foreign agent bearer", async () => {
+    const foreign = await mintAgentToken({ agentId: 'agt_foreign' })
+    const body = await readRpc(
+      await POST(
+        rpc(
+          toolCall(29, 'get_order_status', { order_id: 'ord_00000000000000000000000001' }),
+          foreign,
+        ),
+      ),
+    )
+    expect(toolText(body)['error']).toMatchObject({ code: 'CS_NOT_FOUND' })
+    expect(JSON.stringify(toolText(body))).not.toContain('5O190127TN364715T')
+  })
   it('reads a persisted order from the merchant table', async () => {
     const body = await readRpc(
       await POST(

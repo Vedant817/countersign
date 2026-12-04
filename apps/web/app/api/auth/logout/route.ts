@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/auth/logout` — end the sign-in, D-059.
  *
@@ -20,7 +21,7 @@ import { createHash } from 'node:crypto'
 
 import { NextResponse } from 'next/server'
 
-import { newId, toBody } from '@countersign/core'
+import { newId } from '@countersign/core'
 import { appendAudit } from '@countersign/db'
 
 import { requireSameOrigin } from '@/lib/same-origin'
@@ -33,7 +34,7 @@ function clientAddress(request: Request): string {
   return forwarded ?? request.headers.get('x-real-ip')?.trim() ?? 'unknown'
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   const originRefusal = requireSameOrigin(request)
   if (originRefusal !== null) {
     return NextResponse.json(toBody(originRefusal), { status: 403 })
@@ -58,3 +59,5 @@ export async function POST(request: Request): Promise<Response> {
 
   return NextResponse.json({ ok: true }, { status: 200 })
 }
+
+export const POST = routeBoundary(handlePOST, {})

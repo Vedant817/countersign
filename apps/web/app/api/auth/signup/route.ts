@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/auth/signup` — create a buyer account, D-060.
  *
@@ -25,7 +26,7 @@ import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { csError, newId, toBody, type CsError } from '@countersign/core'
+import { csError, newId, type CsError } from '@countersign/core'
 import { appendAudit } from '@countersign/db'
 
 import { normalizeEmail, registerBuyer, SIGNUP_MIN_PASSWORD, startSession } from '@/lib/auth'
@@ -70,7 +71,7 @@ function validation(issues: readonly string[]): CsError {
   )
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePOST(request: Request): Promise<Response> {
   const originRefusal = requireSameOrigin(request)
   if (originRefusal !== null) return NextResponse.json(toBody(originRefusal), { status: 403 })
 
@@ -110,7 +111,7 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     console.error('Login rate limit check failed; failing closed.')
     return NextResponse.json(
-      { error: 'Sign-in is temporarily unavailable. Try again shortly.' },
+      toBody(csError('CS_INTERNAL', 'Sign-in is temporarily unavailable. Try again shortly.')),
       { status: 503 },
     )
   }
@@ -178,3 +179,5 @@ export async function POST(request: Request): Promise<Response> {
 function emailDomain(email: string): string {
   return email.split('@')[1] ?? ''
 }
+
+export const POST = routeBoundary(handlePOST, {})

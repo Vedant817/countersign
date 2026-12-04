@@ -1,3 +1,4 @@
+import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
 /**
  * `POST /api/disputes/{id}/decision` — the merchant's approve/decline click, §8.15 / S-17.
  *
@@ -24,7 +25,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { csError, HTTP_STATUS_BY_ERROR_CODE, toBody, type CsError } from '@countersign/core'
+import { csError, HTTP_STATUS_BY_ERROR_CODE, type CsError } from '@countersign/core'
 
 import { decideDispute } from '@/lib/dispute-approval'
 import { requireMerchant } from '@/lib/auth'
@@ -59,7 +60,7 @@ function statusFor(error: CsError): number {
   return HTTP_STATUS_BY_ERROR_CODE[error.code]
 }
 
-export async function POST(request: Request, context: DecisionRouteContext): Promise<Response> {
+async function handlePOST(request: Request, context: DecisionRouteContext): Promise<Response> {
   const { id } = await context.params
 
   // --- the request came from this deployment -------------------------------------------------------
@@ -124,3 +125,5 @@ export async function POST(request: Request, context: DecisionRouteContext): Pro
 
   return NextResponse.json(outcome.value, { status: 200 })
 }
+
+export const POST = routeBoundary(handlePOST, { paramPrefix: 'dsp' })
