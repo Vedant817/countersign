@@ -31,7 +31,7 @@ const sessionResponse = await fetch(`${BASE}/api/agent/session`, {
   body: JSON.stringify({ intent: message, cap_minor: cap }),
 })
 const session = (await sessionResponse.json()) as Record<string, string>
-console.log('session', session['mandate_id'], sessionResponse.status)
+console.info('session', session['mandate_id'], sessionResponse.status)
 
 const response = await fetch(`${BASE}/api/agent/run`, {
   method: 'POST',
@@ -51,5 +51,5 @@ for (const frame of text.split('\n\n')) {
   if (line === undefined) continue
   const payload = line.slice(5).trim()
   if (payload === '' || payload === '{}') continue
-  console.log(JSON.stringify(JSON.parse(payload), null, 1))
+  console.info(JSON.stringify(JSON.parse(payload), null, 1))
 }

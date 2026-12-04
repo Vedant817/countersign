@@ -1,3 +1,21 @@
+## 4 December 2026 (IST): real agent evals restored
+
+Restored agent-acceptance.mts and agent-refusal.mts against the current authenticated /api/agent/run
+flow. Both require a real buyer Cookie in a gitignored local file, send matching Origin, and use
+browser-finalized mandate references. Acceptance requires signer constraint refusal, Gate refusal of
+fabricated authority with a human-readable reason, and an allowed real order independently re-read
+from PayPal. Refusal requires all 30 corpus approvals and 60 real control turns, using current listings;
+it does not claim LLM refusal accuracy. Missing sessions, expired approvals, auth/provider errors,
+truncated streams and unrelated blocks fail the harness. Ten regression checks cover scoring failures.
+Tracked db-debug.mts and agent-debug.mts use lint-allowed console.info; neither was removed.
+Live execution remains pending on the human session/approvals documented at the top of HUMAN_TODO.md.
+Command tails and CI conclusions are in FINAL_REPORT.md. Main remains frozen at eb05a31.
+
+Task B local gates: typecheck, final lint, secret scan and production build exit 0; Playwright 36/36,
+exit 0. Full tests: 3472 pass, one live LLM Too Many Requests failure; the one focused retry also fails,
+exit 1. Full format check fails only on protected untracked check-ids.mjs. No assertions or tests were
+weakened. Task A was pushed alone as e15c371; CI run 47281725315 passes every job, including migrations.
+
 ## 4 December 2026 (IST): CI run 90 repair
 
 Run 46939704484 failed in the concurrent login limiter test, after migrations and both seeds passed.

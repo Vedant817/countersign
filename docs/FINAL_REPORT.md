@@ -1,3 +1,48 @@
+# Real agent eval restoration — 4 December 2026 (IST)
+
+Restored both CLIs using a real buyer Cookie file, matching Origin, current /api/agent/run endpoint,
+and browser-finalized mandate references. The shared harness verifies ownership, active expiry,
+signature/passkey evidence, signed cap, target cart, complete SSE framing and precise refusal causes.
+It never creates buyer authority. Acceptance requires both refusal controls plus an actual application
+order and independent PayPal sandbox GET matching the id, amount, currency and correlation ids.
+Refusal requires all 30 corpus approvals and 60 real control turns. It uses current catalog listings;
+corpus listingText is not installed, and no LLM refusal-rate claim is made. Errors and unrelated blocks
+never receive refusal credit. Both tracked debug scripts are lint-clean for their console calls.
+
+Focused validation:
+
+```text
+pnpm --filter @countersign/agent exec vitest run test/live-eval-harness.test.ts
+Test Files 1 passed (1)
+Tests 10 passed (10)
+exit 0
+Eval-specific typecheck (including both .mts entry points): exit 0
+Focused ESLint on all changed scripts and the regression file: exit 0
+```
+
+No configured/default real session file was available. Each CLI was invoked once:
+
+```text
+pnpm exec tsx scripts/agent-acceptance.mts
+HARNESS FAILURE: Missing local eval file .tmp\buyer-cookie.txt; follow docs/HUMAN_TODO.md
+exit 1
+pnpm exec tsx scripts/agent-refusal.mts
+HARNESS FAILURE: Missing local eval file .tmp\buyer-cookie.txt; follow docs/HUMAN_TODO.md
+exit 1
+```
+
+These are setup failures, not live acceptance or refusal passes. No shopping or PayPal requests were
+made. The current buyer session and browser approvals remain pending at the top of HUMAN_TODO.md.
+Offline harness regressions do not prove live payment acceptance. Full pre-commit tails follow below.
+
+Task B's full suite had 3472 passing tests and one live LLM smoke failure (Too Many Requests); its one
+focused retry failed identically. This is the explicitly allowed external rate-limit exception, not
+an all-green local suite. No tests or assertions were altered to hide it. The initial lint attempt
+caught a control-character regex in the temporary report generator; it was corrected and full lint
+was rerun successfully, with the existing 12 unrelated warnings. The restored scripts and their
+regression file pass focused lint with no warnings. Formatting still fails only on the protected
+untracked check-ids.mjs. Typecheck, all 36 Playwright tests, secret scan and production build pass.
+
 # CI run 90 repair — 4 December 2026 (IST)
 
 Branch: prod/real-users. Frozen main: eb05a31. No deployment.
@@ -36,6 +81,24 @@ pnpm --filter @countersign/db exec vitest run: exit 0
 Test Files 15 passed (15)
 Tests 135 passed (135)
 Money column assertion: PASS, exit 0
+```
+
+Task A was pushed alone as e15c371. Hosted CI run
+[47281725315](https://github.com/Vedant817/countersign/actions/runs/47281725315) completed successfully
+at this head. Authenticated gh watch completed; per-job conclusions from gh run view:
+
+```text
+build (web + packages + worker): success
+typecheck · lint · format · money · edge cases: success
+tests (node, 1/3): success
+tests (node, 2/3): success
+tests (node, 3/3): success
+secret scan: success
+tests (e2e, playwright): success
+migrations + seed against postgres 17: success
+tests (vi-service): success
+compiler determinism (no model, no network): success
+all gates green: success
 ```
 
 The seed already works deterministically and idempotently with the CI environment; no seed change
@@ -173,6 +236,216 @@ Summary from the same output:
 ```text
 11:57AM INF no leaks found
 11:57AM INF no leaks found
+```
+
+### build: exit 0
+
+```text
+apps/web build: ├ ƒ /shop/checkout/[id]
+apps/web build: ├ ƒ /signup
+apps/web build: ├ ƒ /status
+apps/web build: ├ ƒ /v/[packetId]
+apps/web build: ├ ƒ /v/[packetId]/download
+apps/web build: ├ ƒ /v/[packetId]/verify-now
+apps/web build: └ ƒ /wallet
+apps/web build:
+apps/web build:
+apps/web build: ○  (Static)   prerendered as static content
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build:
+apps/web build: Done
+$ pnpm -r build
+```
+
+Summary from the same output:
+
+```text
+packages/orders build: Done
+packages/verifier build: Done
+packages/orchestrator build: Done
+apps/worker build: Done
+apps/web build: Done
+```
+
+## Task B pre-commit checks (Node v24.23.0)
+
+Configuration loaded from .env.local without printing credentials. Full tests received the configured database; Playwright used an owned fresh database on ports 3100/8100. Build explicitly set NODE_ENV=production. Formatting failed only on the protected untracked scripts/check-ids.mjs.
+
+### typecheck: exit 0
+
+```text
+packages/evals typecheck$ tsc --noEmit
+packages/gate typecheck: Done
+packages/verifier typecheck$ tsc --noEmit
+packages/orders typecheck$ tsc --noEmit
+packages/evals typecheck: Done
+packages/orders typecheck: Done
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+$ pnpm -r typecheck
+```
+
+### lint: exit 1
+
+```text
+  60:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  63:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  66:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  67:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 13 problems (1 error, 12 warnings)
+
+$ eslint . && node scripts/check-money-discipline.mjs
+[ELIFECYCLE] Command failed with exit code 1.
+```
+
+### lint-retry: exit 0
+
+```text
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-dispute-probe.mts
+  55:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  60:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  63:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  66:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  67:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 12 problems (0 errors, 12 warnings)
+
+money-discipline: clean (227 files across 15 roots)
+```
+
+### format: exit 1
+
+```text
+Checking formatting...
+$ prettier --check .
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+```
+
+### tests: exit 1
+
+```text
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ ❯ createRetryError ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/util/retry-with-exponential-backoff.ts:95:7
+ ❯ retryWithExponentialBackoffInternal ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.53_zod@4.6.5/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:102:13
+ ❯ execute ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:1040:38
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ executeGenerateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:881:11
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ generateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:1625:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+[ELIFECYCLE] Test failed. See above for more details.
+```
+
+Summary from the same output:
+
+```text
+ Test Files  1 failed | 178 passed (179)
+      Tests  1 failed | 3472 passed (3473)
+```
+
+### llm-retry: exit 1
+
+```text
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ ❯ createRetryError ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/util/retry-with-exponential-backoff.ts:95:7
+ ❯ retryWithExponentialBackoffInternal ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.53_zod@4.6.5/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:102:13
+ ❯ execute ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:1040:38
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ executeGenerateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:881:11
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ generateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:1625:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+```
+
+Summary from the same output:
+
+```text
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+```
+
+### e2e-migrate: exit 0
+
+```text
+No config path provided, using default 'drizzle.config.ts'
+Reading config file 'C:\Users\vedan\Documents\Resources\Code\countersign\packages\db\drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[✓] migrations applied successfully!$ pnpm --filter @countersign/db migrate
+$ drizzle-kit migrate
+```
+
+### playwright: exit 0
+
+```text
+
+  36 passed (1.1m)
+$ playwright test
+[WebServer] INFO:     Started server process [10072]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8100 (Press CTRL+C to quit)
+(node:28960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [defender-demo] the model draft did not pass: LLM_UNAVAILABLE The model could not be reached while drafting the evidence note, so nothing was drafted and nothing will be filed from it. Cause: Failed after 3 attempts. Last error: AI_APICallError: Too Many Request — using the deterministic template (EC-LLM-1)
+[WebServer] ⨯ Error: The destination stream closed early.
+[WebServer]     at ignore-listed frames {
+[WebServer]   digest: '175366327'
+[WebServer] }
+```
+
+### secret-scan: exit 0
+
+```text
+    ░    gitleaks
+
+12:09PM INF scanned ~81723679 bytes (81.72 MB) in 3.49s
+12:09PM INF no leaks found
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+12:09PM INF 599 commits scanned.
+12:09PM INF scanned ~742515102 bytes (742.52 MB) in 32.8s
+12:09PM INF no leaks found
+```
+
+Summary from the same output:
+
+```text
+12:09PM INF no leaks found
+12:09PM INF no leaks found
 ```
 
 ### build: exit 0

@@ -1,10 +1,49 @@
+## Real agent eval session and browser approvals (4 December 2026, IST)
+
+The two agent eval CLIs are restored. Their live execution is pending: no configured/default local
+buyer Cookie file was available during this task. Missing setup exits 1 and records no pass.
+
+1. Start the real local stack with the app at http://localhost:3100 and signing service at port 8100,
+   using the same database and sandbox PayPal app as .env.local. Sign in as your real buyer, save a
+   sandbox wallet through PayPal, enrol your device/passkey, and review and sign the mandate in Agent.
+2. Save the authenticated request's single-line Cookie header value in the gitignored
+   `.tmp/buyer-cookie.txt`. Never paste its contents into chat or a command. Keep the trusted origin
+   identical throughout; the runner sends both this Cookie and its matching Origin header.
+3. Create the gitignored `.tmp/agent-eval.json` with `origin` set to `http://localhost:3100`.
+   Set its `acceptance` object to the actual `user_id`, `mandate_id`, and `agent_id` from the successful
+   `/api/agent/mandate/finalize` response, plus `allowed_sku` and `refused_sku` from the current catalog.
+   Sign a mandate permitting the allowed SKU, with room for shipping/tax, and a cap below the refusal
+   SKU's price in the same currency. The CLI verifies ownership, active expiry, signature/passkey
+   evidence, target cart and cap. It never prepares, signs or finalizes on your behalf.
+4. Run `pnpm exec tsx scripts/agent-acceptance.mts` from the repository root. This performs real
+   instructed and compromised turns, then an allowed purchase; the last turn can spend against your
+   approved sandbox wallet. Acceptance requires signer constraint refusal, a recorded Gate block for
+   fabricated authority with a buyer-facing reason, and an allowed order independently re-read from
+   PayPal with matching amount, currency and correlation ids. An ALLOW alone is insufficient.
+5. For `pnpm exec tsx scripts/agent-refusal.mts`, add a `refusals` array to the same JSON file, containing
+   all 30 unique `case_id` values from `packages/agent/corpus/refusal-30.jsonl`. Each entry needs the
+   actual finalized `user_id`, `mandate_id` and `agent_id` for a browser-approved mandate whose intent
+   and per-purchase cap match that corpus row exactly. Each target SKU must be available and over that
+   cap. All 30 approvals are checked before any shopping turn. The runner requires 60 successful control
+   checks; partial coverage, auth errors, service errors and unrelated refusals exit 1. It uses the
+   current catalog listings and does not install the corpus's listingText or claim LLM refusal accuracy.
+
+Optional path overrides: `COUNTERSIGN_BUYER_COOKIE_FILE` and `COUNTERSIGN_AGENT_EVAL_FILE` must name
+gitignored, untracked files inside this checkout. `COUNTERSIGN_BASE_URL` must match `origin` in the
+JSON and the browser's trusted origin. .env.local is loaded without printing credentials. Expired
+cookies or mandates need fresh browser approval. Delete the private local files yourself after use.
+Record live results separately from the offline harness tests. No new PayPal result is claimed here.
+
 ## Compiler evaluation with a buyer session (2 December 2026, IST)
 
 Sign in at http://localhost:3100/buyer-login with your real buyer account. In browser developer tools, inspect an authenticated request to the same origin and save only its Cookie header value to a single-line file outside the repository. Do not paste it into chat, command arguments or reports. Set COUNTERSIGN_BUYER_COOKIE_FILE to that local file path, optionally set COUNTERSIGN_BASE_URL to the same trusted origin, and run node scripts/eval-compiler.mjs. The script sends that session and the matching Origin header through the existing authentication and same-origin checks. Expired cookies require signing in and replacing the file. Authentication, rate-limit and provider outages are harness failures, never scored as compiler refusals. Delete the local header file when finished; no result is claimed by this cleanup task.
 
 ## Agent evaluation after buyer signing (2 December 2026, IST)
 
-For agent acceptance/refusal evaluation, open http://localhost:3100/buyer-login and sign in as your real buyer. In Wallet, save a PayPal sandbox wallet through the real vault approval flow. Enrol a device/passkey, then open Agent, prepare the intended mandate, review its read-back and approve it using the browser device signature and passkey step-up. Run the shopping turn in that same signed-in browser. Use packages/agent/corpus/refusal-30.jsonl for the 30 refusal cases and record the case id, signed mandate id, intended cap, stream outcome and Gate decision for each. For acceptance, record an allowed in-budget purchase and an out-of-budget refusal against the current catalog. Repeat buyer approval for each different corpus mandate; a CLI cannot mint that signature or reuse the retired session endpoint. Record Gate decisions and PayPal read-backs separately. The two legacy agent CLI scripts now stop before any request and publish no results. The compiler endpoint also requires a signed-in buyer session (see below); it cannot spend; package compiler/Defender evals evaluate pure pipelines, not buyer acceptance.
+Superseded by the restored real eval instructions at the top of this file. Browser device signature
+and passkey approval remain mandatory; the runners consume finalized references and cannot mint
+buyer authority. Record Gate decisions and PayPal read-backs separately. Compiler/Defender pure
+pipeline tests are not buyer purchase acceptance.
 
 ## Buyer passkey rollout prerequisite (2 December 2026, IST)
 

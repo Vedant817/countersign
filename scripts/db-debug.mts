@@ -8,25 +8,25 @@ process.env['DATABASE_URL'] = 'postgres://countersign:countersign@127.0.0.1:5432
 const repository = await import('../packages/db/src/index.ts')
 
 const mandateId = process.argv[2] ?? ''
-console.log('mandate', mandateId)
+console.info('mandate', mandateId)
 
 const recent = await repository.countRecentAttempts(
   mandateId as never,
   new Date(Date.now() - 600_000),
 )
-console.log(
+console.info(
   'countRecentAttempts',
   JSON.stringify(recent, (key, value) => (typeof value === 'bigint' ? value.toString() : value), 1),
 )
 
 const listed = await repository.listAttemptsForMandate(mandateId as never, 5)
-console.log(
+console.info(
   'listAttemptsForMandate',
   JSON.stringify(listed, (key, value) => (typeof value === 'bigint' ? value.toString() : value), 1),
 )
 
 const mandate = await repository.findMandateById(mandateId as never)
-console.log(
+console.info(
   'mandate row',
   JSON.stringify(
     mandate,
