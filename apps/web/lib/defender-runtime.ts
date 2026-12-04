@@ -1,3 +1,4 @@
+import { publicBaseUrl as configuredPublicBaseUrl } from './public-base-url'
 import 'server-only'
 
 /**
@@ -90,7 +91,13 @@ export function fileDepsFor(client: PayPalClient, publicBaseUrl: string): FileDe
  */
 function publicBaseUrl(env: Readonly<Record<string, string | undefined>>): Result<string, CsError> {
   const configured = env['PUBLIC_BASE_URL']?.trim() ?? ''
-  if (configured !== '') return ok(configured.replace(/\/+$/, ''))
+  if (configured !== '') {
+    try {
+      return ok(configuredPublicBaseUrl(env))
+    } catch {
+      return err(csError('CS_INTERNAL', 'PUBLIC_BASE_URL is invalid.'))
+    }
+  }
   return err(
     csError(
       'CS_INTERNAL',

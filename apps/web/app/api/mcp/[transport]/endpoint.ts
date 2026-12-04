@@ -24,26 +24,11 @@
  *
  * Transport values and bounded legacy session ids are validated by routeBoundary.
  */
-import { csError } from '@countersign/core'
+import { publicBaseUrl } from '@/lib/public-base-url'
 
 export const MERCHANT_MCP_PATH = '/api/mcp/http'
 
-/** Pin production self-calls to the configured public origin, never an incoming Host header. */
-export function merchantMcpUrl(origin: string): string {
-  try {
-    const base = new URL(
-      process.env['NODE_ENV'] === 'production' ? (process.env['PUBLIC_BASE_URL'] ?? '') : origin,
-    )
-    if (base.username || base.password || !['http:', 'https:'].includes(base.protocol))
-      throw new Error('invalid MCP origin')
-    if (
-      process.env['NODE_ENV'] === 'production' &&
-      base.protocol !== 'https:' &&
-      !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)
-    )
-      throw new Error('insecure MCP origin')
-    return new URL(MERCHANT_MCP_PATH, base.origin).toString()
-  } catch {
-    throw csError('CS_INTERNAL', 'The merchant service origin is not configured correctly.')
-  }
+/** Self-calls always use the validated deployment origin. */
+export function merchantMcpUrl(_origin: string): string {
+  return new URL(MERCHANT_MCP_PATH, publicBaseUrl()).toString()
 }

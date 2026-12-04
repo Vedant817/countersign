@@ -25,11 +25,15 @@ describe('merchant MCP path', () => {
       vi.unstubAllEnvs()
     }
   })
-  it('resolves against the request origin, not the request path', () => {
-    // A bug here would be invisible in production (origin only) and obvious in a subdirectory deploy:
-    // resolving against the path would give /api/agent/api/mcp/http.
-    expect(merchantMcpUrl('https://shop.example.com')).toBe('https://shop.example.com/api/mcp/http')
-    expect(merchantMcpUrl('http://localhost:3210')).toBe('http://localhost:3210/api/mcp/http')
+  it('ignores a caller origin in development too', () => {
+    vi.stubEnv('PUBLIC_BASE_URL', 'http://localhost:3210')
+    try {
+      expect(merchantMcpUrl('https://attacker.test/path')).toBe(
+        'http://localhost:3210/api/mcp/http',
+      )
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('names the transport segment the route is mounted on', () => {

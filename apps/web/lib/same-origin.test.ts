@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 
 import { requestOrigin, requireSameOrigin } from './same-origin'
+
+beforeEach(() => vi.stubEnv('PUBLIC_BASE_URL', 'http://localhost:3000'))
+afterEach(() => vi.unstubAllEnvs())
 
 const URL = 'http://localhost:3000/api/disputes/dsp_1/decision'
 
@@ -70,27 +73,18 @@ describe('requireSameOrigin', () => {
 })
 
 describe('requestOrigin', () => {
-  it('prefers the proxy headers the rest of the app uses', () => {
-    const r = request({
-      url: 'http://internal:8080/api/x',
-      headers: {
-        host: 'internal:8080',
-        'x-forwarded-host': 'public.example',
-        'x-forwarded-proto': 'https',
-      },
-    })
-    expect(requestOrigin(r)).toBe('https://public.example')
-  })
-
-  it('falls back to the request URL, with http on loopback and https otherwise', () => {
-    expect(requestOrigin(request())).toBe('http://localhost:3000')
-    expect(requestOrigin(request({ url: 'https://public.example/api/x' }))).toBe(
-      'https://public.example',
-    )
-  })
-
-  it('uses the first protocol when a proxy forwards a list', () => {
-    const r = request({ headers: { 'x-forwarded-proto': 'https, http' } })
-    expect(requestOrigin(r)).toBe('https://localhost:3000')
+  it('ignores forged Host, forwarding headers and request URL in every environment', () => {
+    expect(
+      requestOrigin(
+        request({
+          url: 'https://attacker.test/api/x',
+          headers: {
+            host: 'attacker.test',
+            'x-forwarded-host': 'attacker.test',
+            'x-forwarded-proto': 'https',
+          },
+        }),
+      ),
+    ).toBe('http://localhost:3000')
   })
 })

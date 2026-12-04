@@ -1,3 +1,4 @@
+import { publicBaseUrl } from '@/lib/public-base-url'
 import { routeBoundary } from '@/lib/route-boundary'
 /**
  * The raw bundle download — spec §8.18 ("raw tokens downloadable"), **EC-PRIV-3**, WP-18.
@@ -140,7 +141,7 @@ function verifierDeps(): VerifierDeps {
           logger: logger.child({ module: 'verifier' }),
         }).publicVerify(req),
     },
-    publicBaseUrl: requiredEnv('PUBLIC_BASE_URL'),
+    publicBaseUrl: publicBaseUrl(),
     logger: logger.child({ module: 'verifier' }),
   })
 }

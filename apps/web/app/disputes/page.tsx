@@ -23,7 +23,7 @@
  */
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { headers } from 'next/headers'
+import { publicBaseUrl } from '@/lib/public-base-url'
 import { forbidden } from 'next/navigation'
 
 import { formatIstHuman, formatMoney, money } from '@countersign/core'
@@ -47,17 +47,6 @@ export const metadata: Metadata = {
 }
 
 export const dynamic = 'force-dynamic'
-
-/** The base URL the QR and the one permitted note URL name — the host actually serving this page. */
-async function publicBaseUrl(): Promise<string> {
-  const h = await headers()
-  const host = h.get('x-forwarded-host') ?? h.get('host')
-  if (host !== null && host !== '') {
-    const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')
-    return `${proto}://${host}`
-  }
-  return process.env.PUBLIC_BASE_URL ?? 'http://localhost:3000'
-}
 
 /** The state chip's colour. Terminal states are not "bad"; they are finished. */
 function stateTone(state: string): string {

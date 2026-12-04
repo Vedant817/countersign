@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from './route'
+
+beforeEach(() => vi.stubEnv('PUBLIC_BASE_URL', 'http://localhost'))
+afterEach(() => vi.unstubAllEnvs())
 
 describe('vault cancellation destination', () => {
   it.each(['/agent', 'https://evil.test', '//evil.test', '/\\evil.test'])(

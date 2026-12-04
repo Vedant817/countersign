@@ -1,3 +1,17 @@
+## 4 December 2026 (IST): priority g, configured application origin
+
+All redirects, vault callbacks, MCP self-calls, evidence links and WebAuthn now use
+PUBLIC_BASE_URL through one strict validator. Production boot rejects missing, non-HTTPS,
+non-origin and trailing-slash values; development/test alone have a localhost default.
+Spoofed Host/forwarding/request URL tests cover redirect, PayPal callback construction,
+CSRF and the WebAuthn relying-party configuration. Existing tests now explicitly configure
+the deployment origin instead of obtaining it from their synthetic request.
+Acceptance: typecheck 0; lint 0 (13 existing warnings); format:check 1 only for
+protected untracked scripts/check-ids.mjs; full tests 0 (188 files, 3580 passed,
+1 pre-existing skip); all Playwright 0 (37 passed); secret-scan 0;
+NODE_ENV=production pnpm build 0. Browser seeding uses a newly owned migrated DB
+after the existing DB rejected a conflicting seed email; no rows were deleted.
+
 ## 4 December 2026 (IST): priority f, dependency patches
 
 Updated Next and its ESLint config to 16.4.5, Zod to 4.6.6 throughout the workspace, and scoped

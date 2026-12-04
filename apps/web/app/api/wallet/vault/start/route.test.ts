@@ -25,6 +25,7 @@ function req(): Request {
 }
 
 beforeEach(() => {
+  vi.stubEnv('PUBLIC_BASE_URL', 'http://localhost')
   vi.stubEnv('SESSION_SECRET', randomBytes(32).toString('hex'))
   vi.clearAllMocks()
   auth.requireBuyer.mockResolvedValue(ok(BUYER))
@@ -52,7 +53,13 @@ describe('POST /api/wallet/vault/start', () => {
   it.each(['/agent', 'https://evil.test', '//evil.test', '/\\evil.test'])(
     'validates next before creating PayPal callback URLs: %s',
     async (next) => {
-      await POST(new Request(URL, { method: 'POST', body: new URLSearchParams({ next }) }))
+      await POST(
+        new Request('https://attacker.test/api/wallet/vault/start', {
+          method: 'POST',
+          headers: { host: 'attacker.test', 'x-forwarded-host': 'attacker.test' },
+          body: new URLSearchParams({ next }),
+        }),
+      )
       const query = next === '/agent' ? '?next=%2Fagent' : ''
       expect(mockCreateSetupToken).toHaveBeenCalledWith(
         expect.objectContaining({

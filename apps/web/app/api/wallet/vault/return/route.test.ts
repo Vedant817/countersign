@@ -41,6 +41,7 @@ function req(query = '?approval_token_id=setup_123', cookie?: string): Request {
 }
 
 beforeEach(() => {
+  vi.stubEnv('PUBLIC_BASE_URL', 'http://localhost')
   vi.stubEnv('SESSION_SECRET', randomBytes(32).toString('hex'))
   vi.clearAllMocks()
   auth.requireBuyer.mockResolvedValue(ok(BUYER))

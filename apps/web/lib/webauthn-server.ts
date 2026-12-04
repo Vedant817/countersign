@@ -14,19 +14,11 @@ import { csError, err, ok, type CsError, type Result, type UserId } from '@count
 import { db, devices, webauthnChallenges, webauthnCredentials, withTx } from '@countersign/db'
 import { verifyPendingSessionToken, type PendingAgentSession } from './pending-session-token'
 import { securityEvent } from './security-audit'
+import { relyingParty } from './public-base-url'
 
 export interface StepUpProof {
   challengeId: string
   assertion: AuthenticationResponseJSON
-}
-
-function relyingParty() {
-  // Never derive this trust boundary from Host or X-Forwarded-Host.
-  const url = new URL(process.env['PUBLIC_BASE_URL'] ?? '')
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')) {
-    throw new Error('WebAuthn requires a configured HTTPS site URL (or localhost).')
-  }
-  return { origin: url.origin, rpID: url.hostname }
 }
 
 const scopeOf = (pending: string) => createHash('sha256').update(pending).digest('hex')

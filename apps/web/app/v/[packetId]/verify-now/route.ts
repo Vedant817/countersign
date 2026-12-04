@@ -1,3 +1,4 @@
+import { publicBaseUrl } from '@/lib/public-base-url'
 import { routeBoundary } from '@/lib/route-boundary'
 /**
  * "Verify now" — spec §8.18, acceptance **AT-M18.2**, WP-18.
@@ -128,7 +129,7 @@ function verifierDeps(): VerifierDeps {
           logger: logger.child({ module: 'verifier' }),
         }).publicVerify(req),
     },
-    publicBaseUrl: requiredEnv('PUBLIC_BASE_URL'),
+    publicBaseUrl: publicBaseUrl(),
     logger: logger.child({ module: 'verifier' }),
   })
 }

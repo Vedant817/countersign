@@ -1,3 +1,4 @@
+import { publicBaseUrl } from '@/lib/public-base-url'
 import { routeBoundary } from '@/lib/route-boundary'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -65,7 +66,7 @@ async function handlePOST(request: Request): Promise<Response> {
   const sku = field(form, 'sku').trim()
 
   if (!/^[A-Z0-9][A-Z0-9-]{1,31}$/.test(sku)) {
-    return NextResponse.redirect(new URL('/shop', request.url), 303)
+    return NextResponse.redirect(new URL('/shop', publicBaseUrl()), 303)
   }
 
   const rawQty = field(form, 'qty').trim()
@@ -80,7 +81,7 @@ async function handlePOST(request: Request): Promise<Response> {
           rawQty.slice(0, 4),
           requestedCountry.slice(0, 2),
         ),
-        request.url,
+        publicBaseUrl(),
       ),
       303,
     )
@@ -96,7 +97,10 @@ async function handlePOST(request: Request): Promise<Response> {
   const shipToCountry = found.value.digital ? 'ZZ' : requestedCountry
   if (!found.value.digital && !DELIVERY_COUNTRIES.includes(shipToCountry)) {
     return NextResponse.redirect(
-      new URL(productPath(sku, 'Choose a supported delivery country.', rawQty, ''), request.url),
+      new URL(
+        productPath(sku, 'Choose a supported delivery country.', rawQty, ''),
+        publicBaseUrl(),
+      ),
       303,
     )
   }
@@ -133,7 +137,7 @@ async function handlePOST(request: Request): Promise<Response> {
 
   if (!result.ok) {
     return NextResponse.redirect(
-      new URL(productPath(sku, result.error.userMessage, rawQty, shipToCountry), request.url),
+      new URL(productPath(sku, result.error.userMessage, rawQty, shipToCountry), publicBaseUrl()),
       303,
     )
   }
@@ -141,7 +145,7 @@ async function handlePOST(request: Request): Promise<Response> {
   return NextResponse.redirect(
     new URL(
       `/shop/checkout/${encodeURIComponent(result.value.checkoutId)}?country=${encodeURIComponent(shipToCountry)}`,
-      request.url,
+      publicBaseUrl(),
     ),
     303,
   )

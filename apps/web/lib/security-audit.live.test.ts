@@ -17,6 +17,7 @@ vi.mock('next/headers', () => ({
 }))
 let dispose: (() => Promise<void>) | undefined
 beforeAll(async () => {
+  vi.stubEnv('PUBLIC_BASE_URL', 'http://localhost')
   if (process.env['DATABASE_URL']) {
     dispose = await isolatedDatabase()
     vi.stubEnv('SESSION_SECRET', randomBytes(32).toString('hex'))

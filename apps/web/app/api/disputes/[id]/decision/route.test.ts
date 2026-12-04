@@ -64,6 +64,7 @@ async function read(response: Response): Promise<{
 }
 
 beforeEach(() => {
+  vi.stubEnv('PUBLIC_BASE_URL', 'http://localhost')
   vi.clearAllMocks()
   auth.requireMerchant.mockResolvedValue(
     ok({

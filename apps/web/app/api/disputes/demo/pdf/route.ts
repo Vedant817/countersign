@@ -10,7 +10,7 @@ import { routeBoundary, publicError as toBody } from '@/lib/route-boundary'
  * evidence packets to strangers.
  */
 import { NextResponse } from 'next/server'
-import { headers } from 'next/headers'
+import { publicBaseUrl } from '@/lib/public-base-url'
 
 import { csError, HTTP_STATUS_BY_ERROR_CODE } from '@countersign/core'
 
@@ -49,12 +49,7 @@ async function handleGET(request: Request): Promise<NextResponse> {
     })
   }
 
-  const h = await headers()
-  const host = h.get('x-forwarded-host') ?? h.get('host')
-  const base =
-    host !== null && host !== ''
-      ? `${h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')}://${host}`
-      : (process.env.PUBLIC_BASE_URL ?? 'http://localhost:3000')
+  const base = publicBaseUrl()
 
   const pdf = await demoCasePdf(caseParam, base)
   if (pdf === null) {

@@ -15,7 +15,7 @@
  * No "Verify now" button: the live vi call would be a real network verification of fixture tokens.
  * A real filing gets that button; a fixture gets this sentence instead.
  */
-import { headers } from 'next/headers'
+import { publicBaseUrl } from '@/lib/public-base-url'
 import Link from 'next/link'
 
 import {
@@ -90,10 +90,7 @@ export default async function DemoVerifier({ packetId }: { packetId: string }) {
   // packet served here must be the one whose QR points back here, not one rendered for another host
   // (audit 8.3). `demoVerifierRows` used to fall back to `PUBLIC_BASE_URL` / localhost, which meant a judge
   // who scanned a QR on a cold process got a URL the server could not serve.
-  const h = await headers()
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3210'
-  const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')
-  const base = `${proto}://${host}`
+  const base = publicBaseUrl()
 
   const rows = await demoVerifierRows(packetId, base)
   if (rows === null) return null

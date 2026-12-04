@@ -21,6 +21,7 @@ const registration = {
   },
 }
 beforeEach(() => {
+  vi.stubEnv('PUBLIC_BASE_URL', 'http://localhost')
   vi.clearAllMocks()
   auth.requireBuyer.mockResolvedValue(ok({ id: 'usr_buyer' }))
   service.issueStepUp.mockResolvedValue(
