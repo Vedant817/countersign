@@ -13,6 +13,7 @@ import {
 import { csError, err, ok, type CsError, type Result, type UserId } from '@countersign/core'
 import { db, devices, webauthnChallenges, webauthnCredentials, withTx } from '@countersign/db'
 import { verifyPendingSessionToken, type PendingAgentSession } from './pending-session-token'
+import { securityEvent } from './security-audit'
 
 export interface StepUpProof {
   challengeId: string
@@ -177,6 +178,21 @@ export async function enrollStepUp(
 
 /** Verify under a credential row lock, atomically consume the challenge, and advance the counter. */
 export async function verifyStepUp(
+  pending: PendingAgentSession,
+  token: string,
+  proof: StepUpProof | undefined,
+): Promise<Result<void, CsError>> {
+  const result = await verifyStepUpImpl(pending, token, proof)
+  await securityEvent(
+    'passkey.step_up',
+    pending.deviceId,
+    result.ok ? 'SUCCESS' : result.error.code === 'CS_FORBIDDEN' ? 'DENIED' : 'FAILURE',
+    pending.userId,
+  )
+  return result
+}
+
+async function verifyStepUpImpl(
   pending: PendingAgentSession,
   token: string,
   proof: StepUpProof | undefined,

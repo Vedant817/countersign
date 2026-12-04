@@ -15,6 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { closeDb, db, withTx, type Tx } from '../src/client'
 import {
+  listSecurityEvents,
   createCapture,
   createOrder,
   findCaptureForMerchant,
@@ -367,6 +368,27 @@ describe.skipIf(!hasDatabase)('merchant-scoped order and capture finders (live d
     expect(own.ok).toBe(true)
     if (!own.ok) return
     expect(own.value?.id).toBe(id('cap', 2))
+  })
+})
+
+describe.skipIf(!hasDatabase)('security audit of persisted order state', () => {
+  it('writes an order-create event in the same real PostgreSQL transaction', async () => {
+    const events = await listSecurityEvents({ targetId: ORDER_A, action: 'order.create' })
+    expect(events).toMatchObject({
+      ok: true,
+      value: [
+        {
+          actor: AGENT,
+          action: 'order.create',
+          target_id: ORDER_A,
+          outcome: 'SUCCESS',
+          source: 'database',
+        },
+      ],
+    })
+    console.info(
+      'Live security audit: order-create persistence row verified in fresh PostgreSQL; no provider call is claimed.',
+    )
   })
 })
 

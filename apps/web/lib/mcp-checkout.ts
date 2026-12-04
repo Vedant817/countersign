@@ -53,13 +53,20 @@ import { createOrderFromDecision } from '@countersign/orders'
 import { gateRuntime } from './gate-runtime'
 import { ordersRuntime } from './orders-runtime'
 import { paypalClient } from './paypal-client'
+import { securityEvent } from './security-audit'
 
 export type PlaceOrder = (d: GateDecision) => Promise<Result<OrderRow, CsError>>
 
 export const placeOrderWithPayPal: PlaceOrder = async (d) => {
   const pp = paypalClient()
   if (!pp.ok) return pp
-  return createOrderFromDecision(d, ordersRuntime(pp.value))
+  const result = await createOrderFromDecision(d, ordersRuntime(pp.value))
+  await securityEvent(
+    'order.create',
+    result.ok ? result.value.id : d.id,
+    result.ok ? 'SUCCESS' : 'FAILURE',
+  )
+  return result
 }
 
 export async function orderForAllow(

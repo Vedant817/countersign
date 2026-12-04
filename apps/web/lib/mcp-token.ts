@@ -22,6 +22,7 @@
  * mandate and the Gate prove *what it may do*.
  */
 import { SignJWT, jwtVerify } from 'jose'
+import { setSecurityActor } from './security-audit'
 
 import { csError, err, ok, type CsError, type Result } from '@countersign/core'
 
@@ -158,6 +159,7 @@ export async function verifyAgentToken(token: string): Promise<AuthInfo | undefi
       return undefined
     }
 
+    setSecurityActor(subject)
     return {
       token,
       clientId: subject,

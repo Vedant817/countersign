@@ -1,3 +1,17 @@
+## 4 December 2026 (IST): priority f, immutable security audit
+
+Migration 0012 adds security_audit with database guards against UPDATE, DELETE and TRUNCATE. Metadata
+has bounded actor/action/target/outcome fields, UTC timestamps and optional SHA-256 IP/user-agent
+hashes; there is no arbitrary details/body field. Database triggers atomically record device/passkey,
+wallet, mandate, order/capture/refund/void, webhook and Defender state changes. Request events record
+authentication outcomes, rate-limit blocks, step-up refusals and actor-bound HTTP metadata. Failed
+request-audit appends emit a code-only warning and never retry the business side effect.
+
+Both pnpm db:migrate invocations passed on fresh database
+countersign_security_8b2bfdf6330d459cafc799cfb84a288f; both append-only guards were present. Only that
+owned disposable database was removed. Live sign-in and order persistence audit checks pass; browser
+finalization now asserts its actual PostgreSQL audit rows. Full acceptance follows before commit.
+
 ## 4 December 2026 (IST): priority f, browser security headers
 
 Added a per-response nonce CSP through Next 16's Proxy and forced dynamic page rendering so framework
@@ -934,3 +948,5 @@ Commit 7: retired server-held device and order helpers, deprecated session route
 Server WebAuthn enforcement: browser-held mandates now enroll a verified passkey and submit an assertion scoped to a persistent, random, five-minute server challenge. Finalization verifies buyer/device ownership, origin/rpId from PUBLIC_BASE_URL, UV/signature, and signCount before vi finalization; challenge consumption and counter advancement are transactional. Fourteen real ES256/PostgreSQL cases pass, including concurrent replay and counterless credentials. CI test shards now provision and migrate PostgreSQL so these checks cannot silently skip. Local acceptance complete: Node 24 typecheck/lint/build and secret scan pass; 36/36 isolated Chromium tests pass; full serial suite has 3460 passes and only the allowed external LLM 429 failure, reproduced on its one focused retry. Formatting fails only on protected scripts/check-ids.mjs. See FINAL_REPORT.md for exact tails, setup corrections, runtime and CI limits.
 
 Security-header acceptance: typecheck/lint/secret-scan/production build passed; 37/37 Playwright tests passed with violation monitoring. Full tests: 3523 passed, only the external LLM 429 failure (reproduced on its one retry). Formatting failed only on protected scripts/check-ids.mjs. Production HTTP fetch verified all requested headers, HSTS, nonce-bearing HTML and no unsafe-eval. Exact tails and headers are in FINAL_REPORT.md.
+
+Immutable audit acceptance: fresh migration twice exit 0; PostgreSQL append-only and hash tests pass; real sign-in and persisted order rows verified; browser mandate audit rows verified. Full tests 3533 passed with only the external LLM 429 (one retry reproduced it); 37 Playwright tests passed. Typecheck/lint/build/secret-scan passed; format check fails only on the protected script. See FINAL_REPORT.md for real tails.

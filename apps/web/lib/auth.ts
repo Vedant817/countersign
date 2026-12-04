@@ -41,6 +41,7 @@ import {
 } from '@countersign/db'
 
 import { SESSION_MAX_AGE_SECONDS, readSession, type CookieStoreLike } from './session'
+import { setSecurityActor } from './security-audit'
 
 /** The persona label that may read and decide disputes. */
 export const MERCHANT_PERSONA = 'MERCHANT'
@@ -106,6 +107,7 @@ export async function currentUser(
     // The cookie names an account that no longer exists. A pointer to nothing is not permission.
     return ok(undefined)
   }
+  setSecurityActor(row.value.id)
   return ok(toSignedIn(row.value))
 }
 
@@ -180,6 +182,7 @@ export async function registerBuyer(input: {
   const withPassword = { ...created.value, password_hash: passwordHash }
   const stored = await setPasswordHash(id, passwordHash)
   if (!stored.ok) return stored
+  setSecurityActor(id)
   return ok(toSignedIn(withPassword))
 }
 
@@ -264,6 +267,7 @@ export async function registerMerchant(input: {
     return err(cause)
   }
 
+  setSecurityActor(txResult.value.user.id)
   return ok(txResult.value)
 }
 
@@ -309,6 +313,7 @@ export async function authenticate(
 
   const matches = await verifyPassword(password, row.password_hash)
   if (!matches) return err(unauthenticated(GENERIC_LOGIN_REFUSAL))
+  setSecurityActor(row.id)
   return ok(toSignedIn(row))
 }
 

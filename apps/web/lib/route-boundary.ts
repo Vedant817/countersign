@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { csError, toBody, type CsError } from '@countersign/core'
 import { requireSameOrigin } from './same-origin'
+import { withSecurityRequest } from './security-audit'
 
 /** Internal and provider diagnostics never belong in an HTTP response. */
 export function publicError(error: CsError): ReturnType<typeof toBody> {
@@ -84,58 +85,59 @@ export function routeBoundary<Args extends unknown[]>(
   handler: (request: Request, ...args: Args) => Promise<Response>,
   options: { paramPrefix?: string; origin?: boolean; maxBytes?: number } = {},
 ): (request: Request, ...args: Args) => Promise<Response> {
-  return async (request, ...args) => {
-    try {
-      if (options.origin !== false && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
-        const refusal = requireSameOrigin(request)
-        if (refusal) return Response.json(publicError(refusal), { status: 403 })
-      }
-      const url = new URL(request.url)
-      const schema = url.pathname.endsWith('/wallet/vault/return')
-        ? returnQuery
-        : url.pathname.endsWith('/wallet/vault/cancel')
-          ? nextQuery
-          : url.pathname.endsWith('/disputes/demo/pdf')
-            ? z.strictObject({ case: z.enum(['unauthorised', 'agent-fault']).optional() })
-            : emptyQuery
-      const keys = [...url.searchParams.keys()]
-      if (
-        new Set(keys).size !== keys.length ||
-        !schema.safeParse(Object.fromEntries(url.searchParams)).success
-      ) {
-        return invalidRequest('The query parameters are invalid.')
-      }
-      if (options.paramPrefix) {
-        const context = args[0] as { params: Promise<unknown> } | undefined
-        const params = await context?.params
-        if (!z.strictObject({ id: rowId(options.paramPrefix) }).safeParse(params).success) {
-          return invalidRequest('The resource id is invalid.')
+  return async (request, ...args) =>
+    withSecurityRequest(request, async () => {
+      try {
+        if (options.origin !== false && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+          const refusal = requireSameOrigin(request)
+          if (refusal) return Response.json(publicError(refusal), { status: 403 })
         }
-      }
-      if (request.body) {
-        let body: Uint8Array
-        try {
-          body = await boundedBody(request, options.maxBytes)
-        } catch (cause) {
-          if (cause instanceof BodyLimit) return invalidRequest('The request body is too large.')
-          return invalidRequest('The request body could not be read.')
+        const url = new URL(request.url)
+        const schema = url.pathname.endsWith('/wallet/vault/return')
+          ? returnQuery
+          : url.pathname.endsWith('/wallet/vault/cancel')
+            ? nextQuery
+            : url.pathname.endsWith('/disputes/demo/pdf')
+              ? z.strictObject({ case: z.enum(['unauthorised', 'agent-fault']).optional() })
+              : emptyQuery
+        const keys = [...url.searchParams.keys()]
+        if (
+          new Set(keys).size !== keys.length ||
+          !schema.safeParse(Object.fromEntries(url.searchParams)).success
+        ) {
+          return invalidRequest('The query parameters are invalid.')
         }
-        request = new Request(request.url, {
-          method: request.method,
-          headers: Object.fromEntries(request.headers),
-          body: body as BodyInit,
+        if (options.paramPrefix) {
+          const context = args[0] as { params: Promise<unknown> } | undefined
+          const params = await context?.params
+          if (!z.strictObject({ id: rowId(options.paramPrefix) }).safeParse(params).success) {
+            return invalidRequest('The resource id is invalid.')
+          }
+        }
+        if (request.body) {
+          let body: Uint8Array
+          try {
+            body = await boundedBody(request, options.maxBytes)
+          } catch (cause) {
+            if (cause instanceof BodyLimit) return invalidRequest('The request body is too large.')
+            return invalidRequest('The request body could not be read.')
+          }
+          request = new Request(request.url, {
+            method: request.method,
+            headers: Object.fromEntries(request.headers),
+            body: body as BodyInit,
+          })
+        }
+        return await handler(request, ...args)
+      } catch (cause) {
+        console.error('HTTP handler dependency failed.', {
+          route: new URL(request.url).pathname,
+          kind: cause instanceof Error ? cause.name : 'unknown',
         })
+        return Response.json(
+          publicError(csError('CS_INTERNAL', 'A dependency failed while handling the request.')),
+          { status: 502 },
+        )
       }
-      return await handler(request, ...args)
-    } catch (cause) {
-      console.error('HTTP handler dependency failed.', {
-        route: new URL(request.url).pathname,
-        kind: cause instanceof Error ? cause.name : 'unknown',
-      })
-      return Response.json(
-        publicError(csError('CS_INTERNAL', 'A dependency failed while handling the request.')),
-        { status: 502 },
-      )
-    }
-  }
+    })
 }

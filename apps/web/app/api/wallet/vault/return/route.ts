@@ -8,6 +8,7 @@ import { requireBuyer } from '@/lib/auth'
 import { walletNext, walletReturnPath } from '@/lib/wallet-next'
 import { paypalClient } from '@/lib/paypal-client'
 import { finishVault } from '@/lib/wallet-vault'
+import { securityEvent } from '@/lib/security-audit'
 
 function getCookie(request: Request, name: string): string | undefined {
   if (
@@ -109,6 +110,12 @@ async function handleGET(request: Request) {
           ...row,
           status: 'ACTIVE',
         })
+        await securityEvent(
+          'wallet.save',
+          w.ok ? w.value.id : buyer.value.id,
+          w.ok ? 'SUCCESS' : 'FAILURE',
+          buyer.value.id,
+        )
         return w.ok ? { ok: true, value: { id: w.value.id } } : w
       },
     },

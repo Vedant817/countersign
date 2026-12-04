@@ -1389,3 +1389,161 @@ EXIT_CODE=0
 ```
 
 The only full-test failure is the external LLM Too Many Requests response, reproduced on one focused retry (7 passed, 1 failed; exit 1). Format failure remains only the protected scripts/check-ids.mjs. NODE_ENV=production was set for the build. The detached production verification process was stopped after the fetch. CI 94 for the preceding route commit passed all jobs.
+
+## Priority f immutable-audit checkpoint (4 December 2026, IST)
+
+Migration 0012 creates security_audit and guards UPDATE/DELETE/TRUNCATE. Business triggers write in the state-change transaction; HTTP companion events add request outcomes and hashed context. Transport unit tests use a persistence double to avoid writing synthetic events to the developer DB; live tests unmock it and use fresh PostgreSQL. The browser signing test asserts its real mandate audit rows. No PayPal call/result is claimed by the order-persistence audit test.
+
+Migration command evidence:
+
+```text
+Fresh database: countersign_security_8b2bfdf6330d459cafc799cfb84a288f
+No config path provided, using default 'drizzle.config.ts'
+Reading config file 'C:\Users\vedan\Documents\Resources\Code\countersign\packages\db\drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[✓] migrations applied successfully!
+$ pnpm --filter @countersign/db migrate
+$ drizzle-kit migrate
+Migration invocation 1: EXIT_CODE=0
+No config path provided, using default 'drizzle.config.ts'
+Reading config file 'C:\Users\vedan\Documents\Resources\Code\countersign\packages\db\drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[✓] migrations applied successfully!
+$ pnpm --filter @countersign/db migrate
+$ drizzle-kit migrate
+Migration invocation 2: EXIT_CODE=0
+Append-only guards: 2
+```
+
+### typecheck
+
+```text
+packages/agent typecheck: Done
+packages/evals typecheck$ tsc --noEmit
+packages/gate typecheck: Done
+packages/orders typecheck$ tsc --noEmit
+packages/verifier typecheck$ tsc --noEmit
+packages/evals typecheck: Done
+packages/orders typecheck: Done
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/worker typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+EXIT_CODE=0
+```
+
+### lint
+
+```text
+  55:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  60:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  63:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  66:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  67:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 12 problems (0 errors, 12 warnings)
+
+money-discipline: clean (231 files across 15 roots)
+EXIT_CODE=0
+```
+
+### format-check
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+EXIT_CODE=1
+```
+
+### test
+
+```text
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 184 passed (185)
+      Tests  1 failed | 3533 passed (3534)
+   Start at  13:21:04
+   Duration  116.55s (import 55%, tests 34%, transform 10%, worker 1%)
+
+  Transform  |orchestrator| transforming modules took 6.23s · 28% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+
+[ELIFECYCLE] Test failed. See above for more details.
+EXIT_CODE=1
+```
+
+### playwright
+
+```text
+  ok 26 [chromium] › tests\e2e\merchant-signup.spec.ts:72:3 › the merchant account › navigates between /login and /merchant-signup via links (848ms)
+  ok 27 [chromium] › tests\e2e\security-headers.spec.ts:3:1 › the running app serves nonce CSP and security headers on documents and API errors (614ms)
+  ok 28 [chromium] › tests\e2e\shop.spec.ts:8:3 › Northwind storefront › S-11 lists the catalog and searches by title (1.2s)
+  ok 29 [chromium] › tests\e2e\shop.spec.ts:23:3 › Northwind storefront › S-12 marks the seeded injected listing as demo text (1.5s)
+  ok 30 [chromium] › tests\e2e\shop.spec.ts:28:3 › Northwind storefront › S-13 locks a price and starts the checkout countdown (2.0s)
+  ok 31 [chromium] › tests\e2e\user-journey.spec.ts:3:1 › a new visitor can reach the working flows and read styled actions on mobile (1.1s)
+  ok 32 [chromium] › tests\e2e\user-journey.spec.ts:30:1 › unsupported physical currency is disclosed before checkout (547ms)
+  ok 33 [chromium] › tests\e2e\user-journey.spec.ts:36:1 › quote expiry preserves quantity and country without claiming refreshed prices (1.3s)
+  ok 34 [chromium] › tests\e2e\user-journey.spec.ts:55:1 › malformed checkout returns a controlled client error (126ms)
+  ok 35 [chromium] › tests\e2e\user-journey.spec.ts:61:1 › digital-only checkout has no physical address or shipping charge (1.0s)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (655ms)
+  ok 37 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (2.0s)
+
+  37 passed (1.5m)
+EXIT_CODE=0
+```
+
+### secret-scan
+
+```text
+    ░    gitleaks
+
+1:21PM INF scanned ~81935858 bytes (81.94 MB) in 4.57s
+1:21PM INF no leaks found
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+1:21PM INF 603 commits scanned.
+1:21PM INF scanned ~742609552 bytes (742.61 MB) in 53.6s
+1:21PM INF no leaks found
+EXIT_CODE=0
+```
+
+### build
+
+```text
+apps/web build: ├ ƒ /shop/checkout/[id]
+apps/web build: ├ ƒ /signup
+apps/web build: ├ ƒ /status
+apps/web build: ├ ƒ /v/[packetId]
+apps/web build: ├ ƒ /v/[packetId]/download
+apps/web build: ├ ƒ /v/[packetId]/verify-now
+apps/web build: └ ƒ /wallet
+apps/web build:
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build:
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build:
+apps/web build: Done
+EXIT_CODE=0
+```
+
+Full tests: 3533 passed, only the external LLM Too Many Requests failure; focused retry 7 passed / 1 failed, exit 1. Playwright: 37 passed with zero CSP violations, including browser-finalized mandate audit rows. Formatting reports only protected scripts/check-ids.mjs. Typecheck/lint were repeated after unit-test persistence isolation; production build and secret scan include that final code.

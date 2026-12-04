@@ -1619,7 +1619,44 @@ export const webauthnCredentials = pgTable('webauthn_credentials', {
   updated_at: updatedAt(),
 })
 
+/** Immutable security facts; migration 0012 rejects UPDATE, DELETE and TRUNCATE. */
+export const securityAudit = pgTable(
+  'security_audit',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    actor: text('actor').notNull(),
+    action: text('action').notNull(),
+    target_id: text('target_id').notNull(),
+    outcome: text('outcome').notNull(),
+    source: text('source').notNull().default('system'),
+    ip_hash: text('ip_hash'),
+    user_agent_hash: text('user_agent_hash'),
+    at: ts('at').notNull().defaultNow(),
+    created_at: createdAt(),
+    updated_at: updatedAt(),
+  },
+  (t) => [
+    index('security_audit_actor_at_idx').on(t.actor, t.at),
+    index('security_audit_target_at_idx').on(t.target_id, t.at),
+    index('security_audit_action_at_idx').on(t.action, t.at),
+    check(
+      'security_audit_identifiers_bounded',
+      sql`length(${t.actor}) BETWEEN 1 AND 128 AND length(${t.target_id}) BETWEEN 1 AND 128 AND length(${t.action}) BETWEEN 1 AND 96`,
+    ),
+    check(
+      'security_audit_outcome_valid',
+      sql`${t.outcome} IN ('ATTEMPT', 'SUCCESS', 'FAILURE', 'DENIED', 'DEFERRED')`,
+    ),
+    check('security_audit_source_valid', sql`${t.source} IN ('http', 'database', 'system')`),
+    check(
+      'security_audit_hashes_valid',
+      sql`(${t.ip_hash} IS NULL OR ${t.ip_hash} ~ '^[a-f0-9]{64}$') AND (${t.user_agent_hash} IS NULL OR ${t.user_agent_hash} ~ '^[a-f0-9]{64}$')`,
+    ),
+  ],
+)
+
 export const schema = {
+  securityAudit,
   webauthnChallenges,
   webauthnCredentials,
   users,
@@ -1688,6 +1725,7 @@ export const TABLE_NAMES = [
   'worker_job_runs',
   'webauthn_challenges',
   'webauthn_credentials',
+  'security_audit',
 ] as const satisfies readonly string[]
 
 export type TableName = (typeof TABLE_NAMES)[number]

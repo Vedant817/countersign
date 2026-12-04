@@ -116,8 +116,8 @@ function findTable(name: string): TableLike {
 /* ------------------------------------------------------------------------------------------ */
 
 describe('§7.2 table inventory', () => {
-  it('defines the 26 §7.2 tables plus the worker heartbeat, 29 in all, including WebAuthn ceremonies and credentials', () => {
-    expect(TABLE_NAMES).toHaveLength(29)
+  it('defines the 26 §7.2 tables plus the worker heartbeat, 30 in all, including WebAuthn ceremonies and credentials', () => {
+    expect(TABLE_NAMES).toHaveLength(30)
     for (const name of [
       'users',
       'paypal_wallets',

@@ -33,6 +33,7 @@ import { expect, test } from './security-test'
 
 import { giveBuyerSavedWallet, signUpBuyer } from './buyer-session'
 import { armVirtualPasskey } from './virtual-passkey'
+import { listSecurityEvents } from '@countersign/db'
 
 test('a buyer with no wallet can visit Wallet and return to agent', async ({ page }) => {
   await signUpBuyer(page.request)
@@ -119,6 +120,11 @@ test.describe('S-10 agent chat', () => {
     // and no request may go to the old provisioning route. The chat must then show the signed mandate.
     const requested: string[] = []
     let finalizeBody: unknown
+    const finalizeResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/agent/mandate/finalize' &&
+        response.request().method() === 'POST',
+    )
     page.on('request', (request) => {
       if (
         new URL(request.url()).pathname === '/api/agent/mandate/finalize' &&
@@ -148,6 +154,38 @@ test.describe('S-10 agent chat', () => {
     expect(optionsAt).toBeGreaterThan(prepareAt)
     expect(enrollmentAt).toBeGreaterThan(optionsAt)
     expect(finalizeAt).toBeGreaterThan(enrollmentAt)
+    const finalized = (await (await finalizeResponse).json()) as {
+      mandate_id: string
+      user_id: string
+    }
+    const events = await listSecurityEvents({ targetId: finalized.mandate_id })
+    expect(events.ok).toBe(true)
+    if (!events.ok) throw new Error(events.error.code)
+    expect(events.value).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          actor: finalized.user_id,
+          action: 'mandate.sign',
+          outcome: 'SUCCESS',
+          source: 'database',
+        }),
+        expect.objectContaining({
+          actor: finalized.user_id,
+          action: 'mandate.finalize',
+          outcome: 'SUCCESS',
+          source: 'database',
+        }),
+        expect.objectContaining({
+          actor: finalized.user_id,
+          action: 'mandate.finalize',
+          outcome: 'SUCCESS',
+          source: 'http',
+          ip_hash: expect.stringMatching(/^[a-f0-9]{64}$/u),
+          user_agent_hash: expect.stringMatching(/^[a-f0-9]{64}$/u),
+        }),
+      ]),
+    )
+    console.info('Live security audit: browser-finalized mandate rows verified in PostgreSQL.')
     // Replaying a real browser assertion cannot authorize a second mandate finalization.
     const replay = await page.request.post('/api/agent/mandate/finalize', { data: finalizeBody })
     expect(replay.status()).toBe(403)

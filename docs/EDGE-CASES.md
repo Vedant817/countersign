@@ -1,5 +1,12 @@
 # Priority f hardening (4 December 2026, IST)
 
+EC-PRIV-2/3: security-audit.live.test.ts verifies metadata, timestamps, hash constraints and rejection of
+UPDATE/DELETE/TRUNCATE in a fresh database. Web security-audit tests check concurrent request isolation,
+credential redaction, failed sign-in and rate-limit outcomes. security-audit.live.test.ts in the web
+package exercises real password authentication and PostgreSQL rows. The browser signing flow asserts
+mandate sign/finalize rows; repos.orders.live.test.ts asserts the atomic order-create persistence event.
+These are database/browser proofs, not additional PayPal sandbox acceptance claims.
+
 `apps/web/lib/api-boundaries.test.ts` exercises every API entry point for invalid query input and
 oversized streamed bodies. `route-boundary.test.ts` covers malformed ids and exception/SQL redaction.
 M14's route tests reject foreign-owner order reads even with a valid agent bearer. Mandate route tests

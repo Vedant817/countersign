@@ -19,6 +19,7 @@ export default mergeConfig(
       name: 'web',
       root: import.meta.dirname,
       environment: 'node',
+      setupFiles: ['./test/audit-isolation.ts'],
       include: [
         'test/**/*.{test,spec}.{ts,tsx}',
         'app/**/*.test.{ts,tsx}',

@@ -319,3 +319,13 @@ migrate:generate` has been verified to produce a correct, complete `CREATE TABLE
   `seed/products` / `seed/personas` directly. `package.json` was outside this WP's scope.
 - **`reserve`/`release`/`commit`/`reverse` require a ledger `entryId`** on their `…In` forms so a retry
   can reuse it; the convenience wrappers mint one with `newId('ben')`.
+
+# Immutable security events
+
+`security_audit` (migration 0012) stores bounded actor, action, target, outcome and source metadata with
+UTC timestamps and optional SHA-256 IP/user-agent hashes. `appendSecurityEvent` and
+`listSecurityEvents` return `Result`; there is no update/delete repository or arbitrary details bag.
+PostgreSQL rejects UPDATE, DELETE and TRUNCATE. State-change triggers append within the business
+transaction, including worker writes; HTTP companion events add request identity and hashed context.
+The source distinguishes a committed database fact from a request outcome. No provider payload,
+payment token, passkey material, session cookie or raw address is copied into this table.

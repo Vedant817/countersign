@@ -26,6 +26,7 @@ import { appendAudit } from '@countersign/db'
 
 import { requireSameOrigin } from '@/lib/same-origin'
 import { currentUserId, forgetUser } from '@/lib/session'
+import { setSecurityActor } from '@/lib/security-audit'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,6 +43,7 @@ async function handlePOST(request: Request): Promise<Response> {
 
   const session = await currentUserId()
   const userId = session.ok ? session.value : undefined
+  if (userId !== undefined) setSecurityActor(userId)
   await forgetUser()
 
   if (userId !== undefined) {
