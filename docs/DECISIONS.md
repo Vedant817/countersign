@@ -1905,3 +1905,7 @@ Live test files use independently named, migrated databases so unbounded/global 
 ## 4 December 2026 (IST): immutable security audit table
 
 Priority f explicitly requires a new append-only security log with outcomes and user-agent hashes. Added security_audit alongside the existing evidentiary audit_log rather than changing its public/hash-chain format. Database triggers write committed state facts atomically; HTTP companion events record outcomes and hashed request context. No core public types changed. Migration 0012 and fresh PostgreSQL tests enforce immutability. HTTP logging failure emits a code-only warning after the business response; it cannot replay a payment. This distinguishes durable state facts from best-effort request telemetry.
+
+## 4 December 2026 (IST): patch vulnerable pinned dependencies
+
+Priority f authorizes security upgrades despite the blueprint's older exact pins. Registry/advisory evidence identified fixed same-major versions for Next, Zod, Undici, Vite and cross-spawn. Updated manifests and lockfile, scoped transitive overrides, and added a high/critical CI audit gate. All local gates passed except the protected formatting file; full tests 3534 passed and browser tests 37 passed. Three moderate development-only advisories need compatibility-range upgrades and remain documented in SECURITY_REVIEW.md.

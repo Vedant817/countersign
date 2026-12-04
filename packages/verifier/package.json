@@ -20,7 +20,7 @@
     "@countersign/defender": "workspace:*",
     "@countersign/gate": "workspace:*",
     "@countersign/vi-client": "workspace:*",
-    "zod": "4.6.5"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@types/node": "24.19.1",

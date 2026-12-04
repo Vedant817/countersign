@@ -1,3 +1,11 @@
+## 4 December 2026 (IST): priority f, dependency patches
+
+Updated Next and its ESLint config to 16.4.5, Zod to 4.6.6 throughout the workspace, and scoped
+same-major overrides for Undici 7.30.1, Vite 8.3.3 and cross-spawn 7.1.0. pnpm audit now reports zero
+high/critical advisories. Three moderate advisories remain in development dependencies: old esbuild
+under drizzle-kit and minimatch 10; their published fixes cross the existing compatibility ranges.
+Full acceptance is being run on the patched dependency graph before commit.
+
 ## 4 December 2026 (IST): priority f, immutable security audit
 
 Migration 0012 adds security_audit with database guards against UPDATE, DELETE and TRUNCATE. Metadata
@@ -950,3 +958,5 @@ Server WebAuthn enforcement: browser-held mandates now enroll a verified passkey
 Security-header acceptance: typecheck/lint/secret-scan/production build passed; 37/37 Playwright tests passed with violation monitoring. Full tests: 3523 passed, only the external LLM 429 failure (reproduced on its one retry). Formatting failed only on protected scripts/check-ids.mjs. Production HTTP fetch verified all requested headers, HSTS, nonce-bearing HTML and no unsafe-eval. Exact tails and headers are in FINAL_REPORT.md.
 
 Immutable audit acceptance: fresh migration twice exit 0; PostgreSQL append-only and hash tests pass; real sign-in and persisted order rows verified; browser mandate audit rows verified. Full tests 3533 passed with only the external LLM 429 (one retry reproduced it); 37 Playwright tests passed. Typecheck/lint/build/secret-scan passed; format check fails only on the protected script. See FINAL_REPORT.md for real tails.
+
+Dependency acceptance: typecheck/lint/production build/secret-scan passed; full tests 3534/3534 and Playwright 37/37 passed. The live LLM test passed. Formatting only flags protected scripts/check-ids.mjs. The high/critical audit gate exits 0; full audit documents three remaining moderate dev-tool advisories.

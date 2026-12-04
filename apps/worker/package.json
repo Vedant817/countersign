@@ -27,7 +27,7 @@
     "ai": "7.0.127",
     "pg-boss": "12.36.0",
     "postgres": "3.4.9",
-    "zod": "4.6.5"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "typescript": "5.9.3",

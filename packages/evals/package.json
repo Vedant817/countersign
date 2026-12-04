@@ -25,7 +25,7 @@
     "@countersign/compiler": "workspace:*",
     "@countersign/agent": "workspace:*",
     "ai": "7.0.127",
-    "zod": "4.6.5"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@types/node": "24.19.1",

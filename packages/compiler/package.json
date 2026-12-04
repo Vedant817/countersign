@@ -22,7 +22,7 @@
     "@countersign/db": "workspace:*",
     "ai": "7.0.127",
     "@ai-sdk/openai": "4.0.83",
-    "zod": "4.6.5"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@types/node": "24.19.1",

@@ -22,7 +22,7 @@
     "@countersign/db": "workspace:*",
     "@countersign/vi-client": "workspace:*",
     "ai": "7.0.127",
-    "zod": "4.6.5"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@ai-sdk/provider": "4.0.21",

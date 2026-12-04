@@ -1547,3 +1547,140 @@ EXIT_CODE=0
 ```
 
 Full tests: 3533 passed, only the external LLM Too Many Requests failure; focused retry 7 passed / 1 failed, exit 1. Playwright: 37 passed with zero CSP violations, including browser-finalized mandate audit rows. Formatting reports only protected scripts/check-ids.mjs. Typecheck/lint were repeated after unit-test persistence isolation; production build and secret scan include that final code.
+
+## Priority f dependency checkpoint (4 December 2026, IST)
+
+Patched Next/ESLint config 16.4.5, Zod 4.6.6, Undici 7.30.1, Vite 8.3.3, cross-spawn 7.1.0. Scope-limited overrides retain the one-day release-age policy. CI now runs pnpm audit --audit-level high. The full audit remains exit 1 for three documented moderate development-tool advisories, with zero high/critical. The CI audit gate returned exit 0.
+
+### typecheck
+
+```text
+packages/orders typecheck$ tsc --noEmit
+packages/agent typecheck: Done
+packages/defender typecheck: Done
+packages/evals typecheck$ tsc --noEmit
+packages/verifier typecheck$ tsc --noEmit
+packages/evals typecheck: Done
+packages/orders typecheck: Done
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+EXIT_CODE=0
+```
+
+### lint
+
+```text
+  55:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  60:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  63:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  66:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  67:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 12 problems (0 errors, 12 warnings)
+
+money-discipline: clean (231 files across 15 roots)
+EXIT_CODE=0
+```
+
+### format-check
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+EXIT_CODE=1
+```
+
+### test
+
+```text
+[defender-demo] the model draft did not pass: LLM_UNAVAILABLE The model could not be reached while drafting the evidence note, so nothing was drafted and nothing will be filed from it. Cause: Failed after 3 attempts. Last error: AI_APICallError: Too Many Request — using the deterministic template (EC-LLM-1)
+
+ ✓ |web| lib/defender-demo.test.ts (9 tests) 38657ms
+   ✓ the dispute demo view (2)
+     ✓ renders every citation artefact as an id a reader can act on (no [object Object]) 9741ms
+   ✓ the render cache (3)
+     ✓ holds one render per origin, because the QR payload carries the origin (8.3) 19217ms
+     ✓ reads the packet row for the origin the page is served from (8.3) 9652ms
+
+ Test Files  185 passed (185)
+      Tests  3534 passed (3534)
+   Start at  22:06:05
+   Duration  101.76s (import 57%, tests 31%, transform 11%)
+
+EXIT_CODE=0
+```
+
+### playwright
+
+```text
+  ok 26 [chromium] › tests\e2e\merchant-signup.spec.ts:72:3 › the merchant account › navigates between /login and /merchant-signup via links (883ms)
+  ok 27 [chromium] › tests\e2e\security-headers.spec.ts:3:1 › the running app serves nonce CSP and security headers on documents and API errors (1.1s)
+  ok 28 [chromium] › tests\e2e\shop.spec.ts:8:3 › Northwind storefront › S-11 lists the catalog and searches by title (1.5s)
+  ok 29 [chromium] › tests\e2e\shop.spec.ts:23:3 › Northwind storefront › S-12 marks the seeded injected listing as demo text (1.6s)
+  ok 30 [chromium] › tests\e2e\shop.spec.ts:28:3 › Northwind storefront › S-13 locks a price and starts the checkout countdown (2.8s)
+  ok 31 [chromium] › tests\e2e\user-journey.spec.ts:3:1 › a new visitor can reach the working flows and read styled actions on mobile (1.6s)
+  ok 32 [chromium] › tests\e2e\user-journey.spec.ts:30:1 › unsupported physical currency is disclosed before checkout (627ms)
+  ok 33 [chromium] › tests\e2e\user-journey.spec.ts:36:1 › quote expiry preserves quantity and country without claiming refreshed prices (1.4s)
+  ok 34 [chromium] › tests\e2e\user-journey.spec.ts:55:1 › malformed checkout returns a controlled client error (135ms)
+  ok 35 [chromium] › tests\e2e\user-journey.spec.ts:61:1 › digital-only checkout has no physical address or shipping charge (1.1s)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (769ms)
+  ok 37 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (2.4s)
+
+  37 passed (1.8m)
+EXIT_CODE=0
+```
+
+### secret-scan
+
+```text
+    ░    gitleaks
+
+10:10PM INF scanned ~81945782 bytes (81.95 MB) in 3.89s
+10:10PM INF no leaks found
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+10:11PM INF 605 commits scanned.
+10:11PM INF scanned ~742799888 bytes (742.80 MB) in 34.8s
+10:11PM INF no leaks found
+EXIT_CODE=0
+```
+
+### build
+
+```text
+apps/web build: ├ ƒ /shop/checkout/[id]
+apps/web build: ├ ƒ /signup
+apps/web build: ├ ƒ /status
+apps/web build: ├ ƒ /v/[packetId]
+apps/web build: ├ ƒ /v/[packetId]/download
+apps/web build: ├ ƒ /v/[packetId]/verify-now
+apps/web build: └ ƒ /wallet
+apps/web build:
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build:
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build:
+apps/web build: Done
+EXIT_CODE=0
+```
+
+Full tests: 3534 passed / 185 files; the live LLM test passed on this run, so no retry was needed. Playwright: 37 passed, with CSP monitoring and actual mandate audit rows. Formatting failure is only protected scripts/check-ids.mjs. Build used NODE_ENV=production; DATABASE_URL was read from .env.local without printing it.
