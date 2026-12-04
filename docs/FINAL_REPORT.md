@@ -1235,3 +1235,157 @@ EXIT_CODE=0
 ```
 
 Formatting failure is only the protected scripts/check-ids.mjs. Lint has 12 pre-existing console warnings, zero errors. Database tests used DATABASE_URL loaded without printing it; E2E used a migrated UUID-named disposable database and detached services at 3100/8100. NODE_ENV=production was set for the build.
+
+## Priority f security-header checkpoint (4 December 2026, IST)
+
+Nonce CSP is enabled on every document and API response. Every browser flow fails on CSP violations; 37 passed. Every script in the production HTML response carried its matching nonce (10/10). Development HMR descendants inherit strict-dynamic authority; the new nonce assertion inspects every initial server script. No existing flow assertion was removed or relaxed. Production fetch on localhost:3100 returned:
+
+```json
+{
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-38qhjV0tDqLz2j9//A9ovourn/otU1HX' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self' https://www.paypal.com https://www.sandbox.paypal.com; frame-ancestors 'none'",
+    "permissions-policy": "publickey-credentials-get=(self), publickey-credentials-create=(self), geolocation=(), microphone=(), camera=(), payment=(), usb=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "initialScripts": 10,
+  "allScriptsHaveNonce": true,
+  "productionHasUnsafeEval": false
+}
+```
+
+### typecheck
+
+```text
+packages/agent typecheck: Done
+packages/evals typecheck$ tsc --noEmit
+packages/gate typecheck: Done
+packages/orders typecheck$ tsc --noEmit
+packages/verifier typecheck$ tsc --noEmit
+packages/evals typecheck: Done
+packages/orders typecheck: Done
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+EXIT_CODE=0
+```
+
+### lint
+
+```text
+  55:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  60:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  63:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  66:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  67:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 12 problems (0 errors, 12 warnings)
+
+money-discipline: clean (229 files across 15 roots)
+EXIT_CODE=0
+```
+
+### format-check
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+EXIT_CODE=1
+```
+
+### test
+
+```text
+ ❯ executeGenerateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:881:11
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ generateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.5/node_modules/ai/src/generate-text/generate-text.ts:1625:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 181 passed (182)
+      Tests  1 failed | 3523 passed (3524)
+   Start at  13:01:57
+   Duration  90.95s (import 55%, tests 34%, transform 11%)
+
+[ELIFECYCLE] Test failed. See above for more details.
+EXIT_CODE=1
+```
+
+### playwright
+
+```text
+  ok 26 [chromium] › tests\e2e\merchant-signup.spec.ts:72:3 › the merchant account › navigates between /login and /merchant-signup via links (675ms)
+  ok 27 [chromium] › tests\e2e\security-headers.spec.ts:3:1 › the running app serves nonce CSP and security headers on documents and API errors (557ms)
+  ok 28 [chromium] › tests\e2e\shop.spec.ts:8:3 › Northwind storefront › S-11 lists the catalog and searches by title (1.3s)
+  ok 29 [chromium] › tests\e2e\shop.spec.ts:23:3 › Northwind storefront › S-12 marks the seeded injected listing as demo text (1.7s)
+  ok 30 [chromium] › tests\e2e\shop.spec.ts:28:3 › Northwind storefront › S-13 locks a price and starts the checkout countdown (2.3s)
+  ok 31 [chromium] › tests\e2e\user-journey.spec.ts:3:1 › a new visitor can reach the working flows and read styled actions on mobile (1.1s)
+  ok 32 [chromium] › tests\e2e\user-journey.spec.ts:30:1 › unsupported physical currency is disclosed before checkout (658ms)
+  ok 33 [chromium] › tests\e2e\user-journey.spec.ts:36:1 › quote expiry preserves quantity and country without claiming refreshed prices (1.5s)
+  ok 34 [chromium] › tests\e2e\user-journey.spec.ts:55:1 › malformed checkout returns a controlled client error (156ms)
+  ok 35 [chromium] › tests\e2e\user-journey.spec.ts:61:1 › digital-only checkout has no physical address or shipping charge (1.2s)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (768ms)
+  ok 37 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (2.0s)
+
+  37 passed (1.4m)
+EXIT_CODE=0
+```
+
+### secret-scan
+
+```text
+    ░    gitleaks
+
+1:05PM INF scanned ~81766269 bytes (81.77 MB) in 4.46s
+1:05PM INF no leaks found
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+1:05PM INF 602 commits scanned.
+1:05PM INF scanned ~742593798 bytes (742.59 MB) in 47.8s
+1:05PM INF no leaks found
+EXIT_CODE=0
+```
+
+### build
+
+```text
+apps/web build: ├ ƒ /shop/checkout/[id]
+apps/web build: ├ ƒ /signup
+apps/web build: ├ ƒ /status
+apps/web build: ├ ƒ /v/[packetId]
+apps/web build: ├ ƒ /v/[packetId]/download
+apps/web build: ├ ƒ /v/[packetId]/verify-now
+apps/web build: └ ƒ /wallet
+apps/web build:
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build:
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build:
+apps/web build: Done
+EXIT_CODE=0
+```
+
+The only full-test failure is the external LLM Too Many Requests response, reproduced on one focused retry (7 passed, 1 failed; exit 1). Format failure remains only the protected scripts/check-ids.mjs. NODE_ENV=production was set for the build. The detached production verification process was stopped after the fetch. CI 94 for the preceding route commit passed all jobs.

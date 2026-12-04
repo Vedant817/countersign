@@ -6,7 +6,7 @@
  * 2. Attempting to register the same address again shows the generic refusal.
  * 3. A buyer account visiting /disputes is refused with 403 (forbidden page).
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './security-test'
 
 import { signUpBuyer } from './buyer-session'
 

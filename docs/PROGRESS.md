@@ -1,3 +1,12 @@
+## 4 December 2026 (IST): priority f, browser security headers
+
+Added a per-response nonce CSP through Next 16's Proxy and forced dynamic page rendering so framework
+scripts receive that nonce. Scripts load from the app; PayPal's two approval origins are permitted only
+for form navigation. WebAuthn stays same-origin. Production HSTS uses a one-year max-age with
+includeSubDomains; framing is denied; nosniff, referrer and permissions policies apply globally.
+Every browser spec now uses a fixture that fails on actual CSP violations. A running-app test checks
+document/API headers and rendered script nonces. Acceptance is being run before the next commit.
+
 ## 4 December 2026 (IST): priority f, route hardening
 
 Added a shared HTTP boundary to every API handler: bounded streamed bodies, strict query schemas,
@@ -923,3 +932,5 @@ Removed the agent flag and server-signing wrapper. The deprecated session endpoi
 Commit 7: retired server-held device and order helpers, deprecated session route, and PayPal demo re-read panel. Replacement endpoint authentication regression tests remain.
 
 Server WebAuthn enforcement: browser-held mandates now enroll a verified passkey and submit an assertion scoped to a persistent, random, five-minute server challenge. Finalization verifies buyer/device ownership, origin/rpId from PUBLIC_BASE_URL, UV/signature, and signCount before vi finalization; challenge consumption and counter advancement are transactional. Fourteen real ES256/PostgreSQL cases pass, including concurrent replay and counterless credentials. CI test shards now provision and migrate PostgreSQL so these checks cannot silently skip. Local acceptance complete: Node 24 typecheck/lint/build and secret scan pass; 36/36 isolated Chromium tests pass; full serial suite has 3460 passes and only the allowed external LLM 429 failure, reproduced on its one focused retry. Formatting fails only on protected scripts/check-ids.mjs. See FINAL_REPORT.md for exact tails, setup corrections, runtime and CI limits.
+
+Security-header acceptance: typecheck/lint/secret-scan/production build passed; 37/37 Playwright tests passed with violation monitoring. Full tests: 3523 passed, only the external LLM 429 failure (reproduced on its one retry). Formatting failed only on protected scripts/check-ids.mjs. Production HTTP fetch verified all requested headers, HSTS, nonce-bearing HTML and no unsafe-eval. Exact tails and headers are in FINAL_REPORT.md.

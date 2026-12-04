@@ -29,7 +29,7 @@
  * the order path needs a vaulted buyer (`docs/HUMAN_TODO.md` item 1a), and a test that demanded an order
  * id would be a test that lies about the deployment.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './security-test'
 
 import { giveBuyerSavedWallet, signUpBuyer } from './buyer-session'
 import { armVirtualPasskey } from './virtual-passkey'

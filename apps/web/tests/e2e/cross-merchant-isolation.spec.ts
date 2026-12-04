@@ -11,7 +11,7 @@
  *    proving the dispute was not simply invisible to everyone.
  * 5. Full cleanup of seeded dispute, order, attempt, session, mandate, agent, and merchant B's user/merchant rows.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './security-test'
 import { eq } from 'drizzle-orm'
 
 import { auditLog, db, disputes, merchants, users } from '@countersign/db'

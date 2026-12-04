@@ -16,7 +16,7 @@
  * They drive the real routes through the browser's own cookie jar (`page.request`), so a cookie that is set
  * but not sent — or sent but not read — fails here rather than in production.
  */
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './security-test'
 
 import { buyerEmail, giveBuyerSavedWallet, signInBuyer, signUpBuyer } from './buyer-session'
 import { armVirtualPasskey } from './virtual-passkey'

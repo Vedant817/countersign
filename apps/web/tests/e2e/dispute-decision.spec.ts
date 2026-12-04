@@ -10,7 +10,7 @@
  * A FILED case is the second test: the page must say there is nothing left to approve and must not render
  * the buttons, because approving a filed case would be a second PayPal action.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './security-test'
 import { eq } from 'drizzle-orm'
 
 import { auditLog, db } from '@countersign/db'

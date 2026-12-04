@@ -6,7 +6,7 @@
  * 2. The merchant submits a valid 13-character PayPal merchant ID and sees it displayed after reload.
  * 3. A buyer account visiting /merchant/settings is refused with 403 and does not see the form.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './security-test'
 
 import { signUpBuyer } from './buyer-session'
 

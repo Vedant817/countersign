@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './security-test'
 
 test('a new visitor can reach the working flows and read styled actions on mobile', async ({
   page,

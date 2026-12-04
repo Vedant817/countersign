@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import './globals.css'
 
+// A fresh CSP nonce must be available while every page's bootstrap scripts are rendered.
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: {
     default: 'Countersign — provable intent for agent payments on PayPal',

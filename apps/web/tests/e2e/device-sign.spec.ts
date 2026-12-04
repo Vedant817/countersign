@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './security-test'
 
 const LAB_PATH = '/lab/device-sign'
 

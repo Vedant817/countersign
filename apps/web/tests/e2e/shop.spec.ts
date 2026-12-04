@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './security-test'
 
 const SHOP_PATH = '/shop'
 const INJECTION_SKU = 'NW-011'

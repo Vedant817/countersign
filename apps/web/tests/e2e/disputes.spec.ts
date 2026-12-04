@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './security-test'
 
 import { signInMerchant } from './merchant-session'
 
