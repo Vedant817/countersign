@@ -1,3 +1,34 @@
+## Priority g: Render deployment setup (5 December 2026, IST)
+
+1. Create/review the Render Blueprint on `prod/real-users`, choose paid compute/database plans and
+   one common region, and review existing resource names before sync. Keep automatic deployment off.
+   Set the full private signing URL (with protocol and port 8100), confirm Node 24 / Python 3.13,
+   configure role separation/backups, and deploy signer, web migrations/web, then worker.
+2. Select the public domain, configure Render custom-domain/TLS and DNS, and set exactly one
+   `PUBLIC_BASE_URL` HTTPS origin with no trailing slash on web and worker. Check real browser
+   cookies, PayPal return/cancel destinations, evidence links, MCP callbacks and WebAuthn on it.
+3. Supply the actual sandbox app credentials and receiving merchant identity privately. This code
+   supports sandbox only; do not enable live credentials/mode. Any future live deployment needs a
+   separately reviewed implementation and PayPal approval. No provider values belong in git.
+4. Register that deployed HTTPS `/api/webhooks/paypal` URL in the sandbox PayPal app and privately
+   set its real `PAYPAL_WEBHOOK_ID`. The 4 December read-back (not repeated on 5 December) returned HTTP 200 with zero
+   registered webhooks; local config has no ID. Do not substitute a made-up identifier. Trigger an
+   actual signed delivery and verify stored VERIFIED state and worker processing independently.
+5. Provision a stable random privacy pseudonymisation salt (32+ characters), session secret, signing
+   token, KEK, Gate private Ed25519 JWK and key IDs. A strong privacy salt was generated privately in
+   the ignored root `.env.local` on 5 December; provision a stable deployment salt privately too.
+   The webhook ID remains absent, and the local HTTP application origin must become the actual
+   deployed HTTPS origin. Set/review provider/model credentials as a complete set if AI is used.
+   Secret provisioning/rotation is Vedant's step; preserve KEK backups and historical public keys.
+6. After these settings exist, rerun the **final build's** production startup and fetch
+   `/health/live` and `/health/ready` on port 3100, then repeat on the deployed HTTPS domain.
+   Required production configuration deliberately fails initialization until these settings are valid.
+   The 5 December Node 24 production probe loaded the fixed Next config, then failed instrumentation
+   for `PAYPAL_WEBHOOK_ID` and `PUBLIC_BASE_URL`; real fetches of both health routes returned HTTP 500
+   `Internal Server Error`. Next kept the process alive; it did not serve a healthy application.
+   No hosted deployment, healthy final-build production HTTP response or genuine webhook delivery is
+   claimed by the local checks. Complete the existing physical-passkey/provider acceptance below.
+
 ## Security hardening: production setup and independent acceptance (4 December 2026, IST)
 
 1. Register the correct deployed HTTPS `/api/webhooks/paypal` URL in the real sandbox app's PayPal

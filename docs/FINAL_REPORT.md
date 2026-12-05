@@ -1,3 +1,687 @@
+# Priority g deployment readiness - 5 December 2026 (IST)
+
+Resumed from prod/real-users at 4985dfa; local and remote main were verified at frozen eb05a31. All commits and pushes remain on prod/real-users. No hosted deployment or PayPal configuration change was performed. Protected scratch paths were not edited.
+
+The actual Next production loader now imports security-headers.ts explicitly, with a no-emit TypeScript option and child-process regression. Shared production validation runs in web instrumentation and before worker dependencies; Python validates settings and keys in its ASGI lifespan. Optional AI blanks count as unset, and enabling AI requires explicit API URL and models. Shared exports are appended without replacing the existing Env contract.
+
+The Render Blueprint targets prod/real-users, disables automatic deploys/previews, uses actual package scripts and web release migrations, and keeps signing private. Region and paid-plan selection remain operator actions. Install commands retain development build tools under NODE_ENV=production. The Blueprint passed the current public Render JSON Schema and the production frozen/offline installation dry run exited 0. No Render CLI/platform sync validation or resource creation is claimed. The inventory covers 84 unique names in .env.example and DEPLOY.md.
+
+CI #101 reproduced the new high cross-spawn advisory [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f). Updated the existing override and lockfile from 7.1.0 to the registry-verified patched 7.1.1. The diff changes only that override/resolution. The audit gate remains unchanged and now exits 0, with three existing moderate advisories remaining.
+
+```text
+3 vulnerabilities found
+Severity: 3 moderate
+```
+
+The complete CI run for source commit be67509 is [CI #103](https://github.com/Vedant817/countersign/actions/runs/47514561149), completed successfully before the remaining Blueprint/documentation pushes. The final handoff verifies the final documentation head independently.
+
+Runtime interruptions stopped verification and removed temporary logs/Docker state. Setup attempts with refused PostgreSQL connections or missing tables are excluded from acceptance. Restored the repo Postgres 17 service and ran the existing migrations. Browser acceptance uses a separate owned database, verified at 13/13 applied migration hashes and timestamps, without deleting existing development records. One earlier browser run stopped after 27 cases and is excluded. The accepted complete browser runs are recorded below.
+
+The first env check named PAYPAL_WEBHOOK_ID and PRIVACY_PSEUDONYM_SALT. Generated a strong salt into ignored root .env.local without printing or committing it. Supplying it exposed the local HTTP PUBLIC_BASE_URL as invalid for production. No webhook ID or deployment domain was invented. The prior sandbox webhook-list result was not repeated during this resume. Domain/TLS, real webhook registration, deployment secrets and hosted acceptance remain at the top of HUMAN_TODO.md.
+
+## Actual production startup
+
+Node 24.13.1, detached with Start-Process, actual next start on 127.0.0.1:3100. stdout: The local command runs from apps/web with NODE_ENV=production and node --env-file=../../.env.local node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100; values are never printed.
+
+```text
+▲ Next.js 16.4.5
+- Local:         http://127.0.0.1:3100
+- Network:       http://127.0.0.1:3100
+✓ Ready in 409ms
+✓ Running next.config.ts took 101ms
+```
+
+stderr (names-only diagnostics):
+
+```text
+  retryable: false
+}
+{
+  code: 'CS_VALIDATION',
+  message: 'An error occurred while loading instrumentation hook: Invalid production environment: PAYPAL_WEBHOOK_ID, PUBLIC_BASE_URL. See docs/DEPLOY.md.',
+  userMessage: 'Some of that information is not valid. Please check and try again.',
+  retryable: false
+}
+{
+  code: 'CS_VALIDATION',
+  message: 'An error occurred while loading instrumentation hook: Invalid production environment: PAYPAL_WEBHOOK_ID, PUBLIC_BASE_URL. See docs/DEPLOY.md.',
+  userMessage: 'Some of that information is not valid. Please check and try again.',
+  retryable: false
+}
+```
+
+Real fetch output:
+
+```text
+{"url":"http://127.0.0.1:3100/health/live","status":500,"body":"Internal Server Error"}
+{"url":"http://127.0.0.1:3100/health/ready","status":500,"body":"Internal Server Error"}
+```
+
+Next retained a process after instrumentation failed. Its Ready banner does not establish healthy application startup. HTTP 500 prevents a healthy deployment; normal liveness/readiness JSON is not claimed. The owned probe was stopped.
+
+The real production worker refuses startup before constructing dependencies:
+
+```text
+[worker] refusing to start: CS_VALIDATION: Invalid production environment: PAYPAL_WEBHOOK_ID, PUBLIC_BASE_URL. See docs/DEPLOY.md.
+EXIT_CODE=78
+```
+
+## Pre-commit verification cycle 2
+
+The initial full suite reached the newly restored database before migration completed. The post-migration complete rerun below replaces that failed setup attempt.
+
+pnpm vi:lint:
+
+```text
+$ uv run --project apps/vi ruff check apps/vi/src apps/vi/tests && uv run --project apps/vi ruff format --check apps/vi/src apps/vi/tests
+All checks passed!
+23 files already formatted
+exit 0
+```
+
+pnpm vi:test:
+
+```text
+============================== warnings summary ===============================
+apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\vedan\Documents\Resources\Code\countersign\apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 218 passed, 1 warning in 9.87s ========================
+exit 0
+```
+
+pnpm lint:
+
+```text
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 13 problems (0 errors, 13 warnings)
+money-discipline: clean (238 files across 15 roots)
+exit 0
+```
+
+pnpm format:check:
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+exit 1
+```
+
+pnpm secret-scan:
+
+```text
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+4:39PM INF 613 commits scanned.
+4:39PM INF scanned ~743121528 bytes (743.12 MB) in 41.6s
+4:39PM INF no leaks found
+exit 0
+```
+
+pnpm typecheck:
+
+```text
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/worker typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+exit 0
+```
+
+pnpm --filter @countersign/web test:e2e:
+
+```text
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (674ms)
+  ok 37 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (1.8s)
+
+  37 passed (2.3m)
+exit 0
+```
+
+pnpm build (NODE_ENV=production):
+
+```text
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build: Done
+exit 0
+```
+
+pnpm test:
+
+```text
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ Test Files  1 failed | 192 passed (193)
+      Tests  1 failed | 3605 passed (3606)
+
+   Start at  16:40:42
+   Duration  82.09s (import 51%, tests 38%, transform 11%, worker 1%)
+[ELIFECYCLE] Test failed. See above for more details.
+exit 1
+```
+
+pnpm exec vitest run --project web apps/web/lib/llm.test.ts --maxWorkers=1:
+
+```text
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+   Start at  16:42:06
+   Duration  11.06s (tests 93%, import 5%, transform 2%)
+exit 1
+```
+
+## Pre-commit verification cycle 3
+
+pnpm vi:lint:
+
+```text
+$ uv run --project apps/vi ruff check apps/vi/src apps/vi/tests && uv run --project apps/vi ruff format --check apps/vi/src apps/vi/tests
+All checks passed!
+23 files already formatted
+exit 0
+```
+
+pnpm vi:test:
+
+```text
+============================== warnings summary ===============================
+apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\vedan\Documents\Resources\Code\countersign\apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 218 passed, 1 warning in 7.36s ========================
+exit 0
+```
+
+pnpm format:check:
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+exit 1
+```
+
+pnpm secret-scan:
+
+```text
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+4:44PM INF 614 commits scanned.
+4:44PM INF scanned ~743125787 bytes (743.13 MB) in 41s
+4:44PM INF no leaks found
+exit 0
+```
+
+pnpm typecheck:
+
+```text
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/worker typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+exit 0
+```
+
+pnpm lint:
+
+```text
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 13 problems (0 errors, 13 warnings)
+money-discipline: clean (238 files across 15 roots)
+exit 0
+```
+
+pnpm test:
+
+```text
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ Test Files  1 failed | 192 passed (193)
+      Tests  1 failed | 3605 passed (3606)
+
+   Start at  16:43:56
+   Duration  93.01s (import 51%, tests 38%, transform 10%)
+[ELIFECYCLE] Test failed. See above for more details.
+exit 1
+```
+
+pnpm exec vitest run --project web apps/web/lib/llm.test.ts --maxWorkers=1:
+
+```text
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+   Start at  16:45:31
+   Duration  10.89s (tests 94%, import 4%, transform 2%)
+exit 1
+```
+
+pnpm --filter @countersign/web test:e2e:
+
+```text
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (649ms)
+  ok 37 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (2.1s)
+
+  37 passed (1.4m)
+exit 0
+```
+
+pnpm build (NODE_ENV=production):
+
+```text
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build: Done
+exit 0
+```
+
+## Pre-commit verification cycle 4-final
+
+pnpm vi:lint:
+
+```text
+$ uv run --project apps/vi ruff check apps/vi/src apps/vi/tests && uv run --project apps/vi ruff format --check apps/vi/src apps/vi/tests
+All checks passed!
+23 files already formatted
+exit 0
+```
+
+pnpm vi:test:
+
+```text
+============================== warnings summary ===============================
+apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\vedan\Documents\Resources\Code\countersign\apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 218 passed, 1 warning in 7.38s ========================
+exit 0
+```
+
+pnpm format:check:
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+exit 1
+```
+
+pnpm secret-scan:
+
+```text
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+4:52PM INF 615 commits scanned.
+4:52PM INF scanned ~743140947 bytes (743.14 MB) in 50.5s
+4:52PM INF no leaks found
+exit 0
+```
+
+pnpm typecheck:
+
+```text
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/worker typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+exit 0
+```
+
+pnpm lint:
+
+```text
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 13 problems (0 errors, 13 warnings)
+money-discipline: clean (238 files across 15 roots)
+exit 0
+```
+
+pnpm test:
+
+```text
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ Test Files  1 failed | 192 passed (193)
+      Tests  1 failed | 3605 passed (3606)
+
+   Start at  16:51:40
+   Duration  104.88s (import 55%, tests 34%, transform 10%, worker 1%)
+[ELIFECYCLE] Test failed. See above for more details.
+exit 1
+```
+
+pnpm exec vitest run --project web apps/web/lib/llm.test.ts --maxWorkers=1:
+
+```text
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   ✓ the configured endpoint actually answers (1)
+     ✓ completes a prompt and reports token usage 1900ms
+
+   Start at  16:53:31
+   Duration  3.01s (tests 69%, import 22%, transform 8%, setup 1%)
+exit 0
+```
+
+pnpm --filter @countersign/web test:e2e:
+
+```text
+[WebServer] (node:27000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 37 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (2.4s)
+
+  37 passed (2.3m)
+exit 0
+```
+
+pnpm build (NODE_ENV=production):
+
+```text
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build: Done
+exit 0
+```
+
+## Pre-commit verification cycle 5
+
+pnpm vi:lint:
+
+```text
+$ uv run --project apps/vi ruff check apps/vi/src apps/vi/tests && uv run --project apps/vi ruff format --check apps/vi/src apps/vi/tests
+All checks passed!
+23 files already formatted
+exit 0
+```
+
+pnpm vi:test:
+
+```text
+============================== warnings summary ===============================
+apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\vedan\Documents\Resources\Code\countersign\apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 218 passed, 1 warning in 7.92s ========================
+exit 0
+```
+
+pnpm format:check:
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+exit 1
+```
+
+pnpm secret-scan:
+
+```text
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+4:58PM INF 616 commits scanned.
+4:58PM INF scanned ~743141722 bytes (743.14 MB) in 44.4s
+4:58PM INF no leaks found
+exit 0
+```
+
+pnpm typecheck:
+
+```text
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/worker typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/web typecheck: Done
+apps/worker typecheck: Done
+exit 0
+```
+
+pnpm lint:
+
+```text
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 13 problems (0 errors, 13 warnings)
+money-discipline: clean (238 files across 15 roots)
+exit 0
+```
+
+pnpm test:
+
+```text
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ Test Files  1 failed | 192 passed (193)
+      Tests  1 failed | 3605 passed (3606)
+
+   Start at  16:57:29
+   Duration  100.63s (import 56%, tests 33%, transform 10%)
+[ELIFECYCLE] Test failed. See above for more details.
+exit 1
+```
+
+pnpm exec vitest run --project web apps/web/lib/llm.test.ts --maxWorkers=1:
+
+```text
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+   Start at  16:59:23
+   Duration  10.63s (tests 92%, import 6%, transform 2%)
+exit 1
+```
+
+pnpm --filter @countersign/web test:e2e:
+
+```text
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (903ms)
+  ok 37 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (2.6s)
+
+  37 passed (2.8m)
+exit 0
+```
+
+pnpm build (NODE_ENV=production):
+
+```text
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build: Done
+exit 0
+```
+
+## Pre-commit verification cycle 6
+
+pnpm vi:lint:
+
+```text
+$ uv run --project apps/vi ruff check apps/vi/src apps/vi/tests && uv run --project apps/vi ruff format --check apps/vi/src apps/vi/tests
+All checks passed!
+23 files already formatted
+exit 0
+```
+
+pnpm vi:test:
+
+```text
+============================== warnings summary ===============================
+apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\vedan\Documents\Resources\Code\countersign\apps\vi\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 218 passed, 1 warning in 8.32s ========================
+exit 0
+```
+
+pnpm format:check:
+
+```text
+$ prettier --check .
+Checking formatting...
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+exit 1
+```
+
+pnpm secret-scan:
+
+```text
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+5:06PM INF 617 commits scanned.
+5:06PM INF scanned ~743148589 bytes (743.15 MB) in 48.5s
+5:06PM INF no leaks found
+exit 0
+```
+
+pnpm typecheck:
+
+```text
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/worker typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/web typecheck: Done
+apps/worker typecheck: Done
+exit 0
+```
+
+pnpm lint:
+
+```text
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 13 problems (0 errors, 13 warnings)
+money-discipline: clean (238 files across 15 roots)
+exit 0
+```
+
+pnpm test:
+
+```text
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ Test Files  1 failed | 192 passed (193)
+      Tests  1 failed | 3605 passed (3606)
+   Start at  17:05:36
+   Duration  98.40s (import 51%, tests 37%, transform 11%, worker 1%)
+
+  Transform  |orchestrator| transforming modules took 5.18s · 30% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+[ELIFECYCLE] Test failed. See above for more details.
+exit 1
+```
+
+pnpm exec vitest run --project web apps/web/lib/llm.test.ts --maxWorkers=1:
+
+```text
+ FAIL  |web| lib/llm.test.ts > the configured endpoint actually answers > completes a prompt and reports token usage
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+   Start at  17:07:16
+   Duration  9.82s (tests 92%, import 5%, transform 2%)
+exit 1
+```
+
+pnpm --filter @countersign/web test:e2e:
+
+```text
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 36 [chromium] › tests\e2e\user-journey.spec.ts:74:1 › untrusted listing markup is inspectable without becoming active HTML (647ms)
+  ok 37 [chromium] › tests\e2e\user-journey.spec.ts:82:1 › service status remains readable at a narrow viewport (2.2s)
+
+  37 passed (1.5m)
+exit 0
+```
+
+pnpm build (NODE_ENV=production):
+
+```text
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build: Done
+exit 0
+```
+
+The only accepted format failure is protected untracked scripts/check-ids.mjs. Any external live LLM HTTP 429 is reported with its one focused retry and is not described as a passing local test. No tests or assertions were disabled or weakened. Final pushed-head CI is checked after the final push; the final handoff supplies its exact SHA, CI run and job conclusions.
+
 # Real agent eval restoration — 4 December 2026 (IST)
 
 Restored both CLIs using a real buyer Cookie file, matching Origin, current /api/agent/run endpoint,

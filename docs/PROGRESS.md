@@ -1,6 +1,6 @@
-## 5 December 2026 (IST): priority g, resumed deployment configuration
+## 5 December 2026 (IST): priority g, deployment configuration and validation
 
-The pending work updates the Render Blueprint for prod/real-users, with Node 24/Python 3.13, real package commands,
+Implemented the Render Blueprint for prod/real-users, with Node 24/Python 3.13, real package commands,
 web pre-deploy migrations, readiness health routing and private signing. Added complete environment
 inventory/docs and production startup validation on web, worker and signer. Optional AI has no
 production model fallback once enabled. Shared public URL validation is exported centrally without
@@ -15,7 +15,7 @@ TypeScript setting fixes the loader; a child-process production-config regressio
 24.13.1. The production build passes and actual next start loads the config, then instrumentation
 fails with CS_VALIDATION naming PAYPAL_WEBHOOK_ID and PUBLIC_BASE_URL. Both health fetches return
 HTTP 500 Internal Server Error; Next retains a process despite initialization failure. No healthy
-production startup is claimed. All required gates are being rerun before each scoped commit.
+production startup is claimed. All required gates were run before each scoped commit.
 
 Resume environment recovery: Docker Desktop and PostgreSQL were stopped after the offline night.
 The first full test/Playwright attempts failed on refused PostgreSQL connections and do not count
@@ -40,8 +40,8 @@ Scoped commit acceptance: loader fix f3ce48a was pushed after cycle 2 plus the c
 test rerun. Startup validation cycle 3 passes typecheck, lint, Python lint/218 tests, all 37 browser
 tests, secret scan and production build. Full tests: 3605 passed, only the external LLM HTTP 429;
 one focused retry reproduced it. Format check flags only the protected script. CI #101 exposed a
-new high cross-spawn advisory (GHSA-w3gc-668g-rf8f); the final head must include the verified 7.1.1
-patch before CI can be accepted. The dependency audit and test assertions remain enforced.
+new high cross-spawn advisory (GHSA-w3gc-668g-rf8f), corrected by be67509 with the verified 7.1.1
+patch. The dependency audit and test assertions remain enforced.
 
 Dependency recovery cycle 4-final: updated only the cross-spawn override/resolution to 7.1.1 for
 GHSA-w3gc-668g-rf8f. Audit --audit-level high exits 0 (three existing moderate advisories remain).
@@ -54,6 +54,15 @@ tests/37 Playwright tests/secret scan/production build pass. Full tests: 3605 pa
 LLM HTTP 429, reproduced on its one focused retry. Formatting flags only the protected script.
 Source head be67509 has CI #103 green across all 11 jobs. Render resources are not created or deployed;
 the Blueprint requires the operator configuration described in DEPLOY and HUMAN_TODO before import.
+
+Documentation cycle 6: typecheck/lint/Python lint/218 Python tests/37 Playwright tests/secret scan and
+production build pass. Full tests: 3605 pass, only the allowed external LLM HTTP 429; one focused
+retry reproduces it. Formatting flags only protected scripts/check-ids.mjs. The final build was
+launched detached at 17:10 IST: Next config loads; instrumentation rejects PAYPAL_WEBHOOK_ID and
+the local HTTP PUBLIC_BASE_URL, and both real health fetches return HTTP 500 Internal Server Error.
+The owned probe was stopped. The 84-key inventory and complete captured command tails are in DEPLOY
+and FINAL_REPORT. Code/configuration/documentation work is complete; actual operator setup/deployment
+remains in HUMAN_TODO. Final documentation-head CI is verified after push and reported in the handoff.
 
 ## 4 December 2026 (IST): priority g, minimal health endpoints
 
