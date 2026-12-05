@@ -1,4 +1,4 @@
-import { securityHeaders } from './lib/security-headers'
+import { securityHeaders } from './lib/security-headers.ts'
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {

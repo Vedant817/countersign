@@ -1,3 +1,41 @@
+## 5 December 2026 (IST): priority g, resumed deployment configuration
+
+The pending work updates the Render Blueprint for prod/real-users, with Node 24/Python 3.13, real package commands,
+web pre-deploy migrations, readiness health routing and private signing. Added complete environment
+inventory/docs and production startup validation on web, worker and signer. Optional AI has no
+production model fallback once enabled. Shared public URL validation is exported centrally without
+changing the existing Env contract. Human-only Render, domain, provider/webhook and secret setup is
+at the top of HUMAN_TODO. The earlier sandbox read found zero registered webhooks; the resumed run
+did not repeat that provider read. A strong privacy salt was generated into ignored .env.local with
+no value printed. The webhook ID remains absent and the local HTTP public origin is invalid for
+production. No fake provider value will be used.
+An actual production launch also reproduced MODULE_NOT_FOUND for the extensionless TypeScript
+security-header import in next.config.ts. An explicit .ts import plus the corresponding no-emit
+TypeScript setting fixes the loader; a child-process production-config regression passes on Node
+24.13.1. The production build passes and actual next start loads the config, then instrumentation
+fails with CS_VALIDATION naming PAYPAL_WEBHOOK_ID and PUBLIC_BASE_URL. Both health fetches return
+HTTP 500 Internal Server Error; Next retains a process despite initialization failure. No healthy
+production startup is claimed. All required gates are being rerun before each scoped commit.
+
+Resume environment recovery: Docker Desktop and PostgreSQL were stopped after the offline night.
+The first full test/Playwright attempts failed on refused PostgreSQL connections and do not count
+as acceptance. Restarted the existing local database without replacing its volume; its journal had
+12 matching migrations. The normal migrator applied the existing thirteenth migration, and the
+read-only database probe then reported database=true and migrations=true. The configured LLM is
+included in subsequent full test runs. Render installs explicitly retain build devDependencies
+under NODE_ENV=production; a frozen, offline installation dry run exits 0 with no lockfile changes.
+The existing development database also has real signup emails that conflict with fixed E2E seed
+IDs; browser acceptance uses a separate owned database with all 13 migrations, without deleting
+development records. The first configured full suite has 3605 passes and only the allowed external
+LLM HTTP 429 failure; its one focused retry also returned HTTP 429.
+
+After later runtime interruptions, temporary logs and Docker state were unavailable. Restored the
+repository's Postgres 17 service, migrated the local DB and verified 13/13 migration hashes and
+timestamps in the separate browser DB. Durable resume logs now live in ignored .tmp/priority-g-resume-20261205.
+The clean post-migration full run has 3605 passes with only the external LLM HTTP 429; its one focused
+retry reproduced HTTP 429. All 37 Playwright cases pass. Static/Python/secret/build results are
+recorded per scoped commit below; setup-failure and interrupted runs are excluded from acceptance.
+
 ## 4 December 2026 (IST): priority g, minimal health endpoints
 
 /health/live answers process liveness without imports, configuration, dependencies or audit writes.
