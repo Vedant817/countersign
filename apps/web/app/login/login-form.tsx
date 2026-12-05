@@ -9,6 +9,7 @@
  * file is only the merchant's fields and the merchant's copy.
  */
 import { CredentialForm, FIELD_CLASS } from '@/components/credential-form'
+import { PasswordField } from '@/components/password-field'
 
 export function LoginForm({ next }: { next: string }) {
   return (
@@ -30,16 +31,7 @@ export function LoginForm({ next }: { next: string }) {
           type="email"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Password
-        <input
-          className={FIELD_CLASS}
-          autoComplete="current-password"
-          name="password"
-          required
-          type="password"
-        />
-      </label>
+      <PasswordField />
     </CredentialForm>
   )
 }

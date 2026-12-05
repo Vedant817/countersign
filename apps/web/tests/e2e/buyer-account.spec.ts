@@ -68,7 +68,7 @@ test.describe('the buyer account', () => {
     const email = buyerEmail('flow')
     await page.getByLabel('Email').fill(email)
     await page.getByLabel(/Display name/).fill('Asha')
-    await page.getByLabel('Password').fill('a long enough password')
+    await page.getByLabel('Password', { exact: true }).fill('a long enough password')
     await page.getByRole('button', { name: 'Create account' }).click()
 
     // The sign-up is also a sign-in, so the buyer lands on the surface they asked for with their own name in
@@ -213,7 +213,7 @@ test.describe('the buyer account', () => {
 
     await page.goto('/login')
     await page.getByLabel('Email').fill(MERCHANT_EMAIL)
-    await page.getByLabel('Password').fill(MERCHANT_PASSWORD)
+    await page.getByLabel('Password', { exact: true }).fill(MERCHANT_PASSWORD)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(/\/disputes/)
 

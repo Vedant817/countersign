@@ -82,7 +82,7 @@ test.describe('S-10 agent chat', () => {
     // The read-back is the compiler's template, so it names a real limit rather than a placeholder.
     await expect(chip).toContainText('$150.00')
 
-    await page.getByRole('button', { name: 'Scripted', exact: true }).click()
+    await page.getByRole('radio', { name: 'Scripted', exact: true }).click()
     await page.getByLabel('Message the agent').fill(sentence)
     await page.getByRole('button', { name: 'Send' }).click()
 

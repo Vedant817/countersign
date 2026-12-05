@@ -54,7 +54,7 @@ export async function signUpBuyer(
 export async function signInBuyer(page: Page, email: string): Promise<void> {
   await page.goto('/buyer-login')
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(BUYER_PASSWORD)
+  await page.getByLabel('Password', { exact: true }).fill(BUYER_PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/agent/)
 }

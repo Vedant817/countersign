@@ -42,7 +42,7 @@ test.describe('cross-merchant isolation', () => {
       await page.goto('/merchant-signup')
       await page.getByLabel('Email').fill(emailB)
       await page.getByLabel(/Business name/).fill(businessNameB)
-      await page.getByLabel('Password').fill(passwordB)
+      await page.getByLabel('Password', { exact: true }).fill(passwordB)
       await page.getByRole('button', { name: 'Create account' }).click()
 
       await expect(page).toHaveURL(/\/disputes/)

@@ -8,6 +8,7 @@
  * tells a password manager this is a sign-in rather than a new account.
  */
 import { CredentialForm, FIELD_CLASS } from '@/components/credential-form'
+import { PasswordField } from '@/components/password-field'
 
 export function BuyerLoginForm({ next }: { next: string }) {
   return (
@@ -29,16 +30,7 @@ export function BuyerLoginForm({ next }: { next: string }) {
           type="email"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Password
-        <input
-          className={FIELD_CLASS}
-          autoComplete="current-password"
-          name="password"
-          required
-          type="password"
-        />
-      </label>
+      <PasswordField />
     </CredentialForm>
   )
 }

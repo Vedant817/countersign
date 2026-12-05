@@ -1,3 +1,40 @@
+## 5 December 2026 (IST): priority h, UI SDK improvement pass
+
+Fresh checkout: prod/real-users at a73dc7e; remote agrees. Main remains frozen at eb05a31.
+Only the three protected untracked paths were present. All work stays on prod/real-users under the
+explicit priority-h instruction; this overrides the general work-package branch convention.
+
+SDK evidence: npm reports @ui-sdk/react and @ui-sdk/core 0.1.0-beta.24, Apache-2.0. Exact pins installed
+without a release-age exception. Read https://ui-sdk.dev/docs, the React password-input,
+segmented-control and popover docs, and https://github.com/vercel-labs/ui (installation and license).
+Use the published exports, with client boundaries; preserve server rendering and CSP nonces.
+
+Unit 1 acceptance: typecheck/lint/production build/secret-scan/high audit pass; all 42 Playwright
+tests pass with CSP monitoring. Full tests: 3605 passed and only external LLM Too Many Requests,
+reproduced on its one focused retry. Format flags only protected scripts/check-ids.mjs. Exact tails
+and initial selector failures are recorded in FINAL_REPORT.md.
+
+Page audit and plan:
+
+- Buyer: /buyer-login, /signup, /wallet, /agent (mandate preparation/read-back/passkey, planner and
+  order activity); /shop, /shop/[sku], /shop/checkout/[id]. There are no separate mandates/orders pages.
+- Merchant: /login, /merchant-signup, /merchant/settings, /disputes and /disputes/[id].
+- Public/tools: /, /intent, /v/[packetId], /regions, /judge, /lab/device-sign and /status (route-rendered).
+- Replace the hand-built planner pressed-button group with SDK SegmentedControl for exclusive choice,
+  roving focus and arrow keys. Add shared SDK PasswordInput visibility controls to the four account
+  forms while retaining names, autocomplete, required and signup length rules.
+- Improve the crowded global navigation with SDK popup focus/dismissal, current-page feedback and
+  buyer/merchant entry points. Preserve direct primary links and existing routes.
+- Keep native selects (cap, quantity), native details (intent/listing), plain lists (wallet, orders,
+  disputes) and browser-owned passkey prompts. They need no invented OTP/dialog/command palette.
+  The verifier already uses a semantic check table. No existing custom tabs or application modal.
+- Retain the paper/ink/signed-blue visual system and system typography; left-aligned working screens,
+  consistent 44px controls, wrapping identifiers and responsive spacing. Improve loading, error and
+  empty feedback using real state; remove unsupported operational claims from visible copy.
+- Add keyboard/form semantics and responsive browser checks using the existing CSP-monitoring fixture.
+  No server, route, payment, CSP or shared-contract changes. Run every required gate before each
+  explicit-path Conventional Commit, then push only prod/real-users and verify final-head ci.yml.
+
 ## 5 December 2026 (IST): priority g, deployment configuration and validation
 
 Implemented the Render Blueprint for prod/real-users, with Node 24/Python 3.13, real package commands,

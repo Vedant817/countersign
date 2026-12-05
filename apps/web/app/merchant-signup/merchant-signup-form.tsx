@@ -7,6 +7,7 @@
  * and falls back to `/disputes` on success.
  */
 import { CredentialForm, FIELD_CLASS } from '@/components/credential-form'
+import { PasswordField } from '@/components/password-field'
 
 export function MerchantSignupForm({ next }: { next: string }) {
   return (
@@ -40,18 +41,7 @@ export function MerchantSignupForm({ next }: { next: string }) {
           type="text"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Password
-        <input
-          className={FIELD_CLASS}
-          autoComplete="new-password"
-          minLength={10}
-          name="password"
-          required
-          type="password"
-        />
-        <span className="text-xs text-ink-soft">At least 10 characters.</span>
-      </label>
+      <PasswordField newPassword />
     </CredentialForm>
   )
 }

@@ -65,7 +65,7 @@ export function CredentialForm(props: {
   }
 
   return (
-    <form className="mt-8 flex flex-col gap-4" onSubmit={onSubmit}>
+    <form className="mt-8 flex flex-col gap-4" onSubmit={onSubmit} aria-busy={pending}>
       {props.children}
       {error === null ? null : (
         <p
@@ -76,7 +76,7 @@ export function CredentialForm(props: {
         </p>
       )}
       <button
-        className="rounded-card border border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper"
+        className="min-h-11 rounded-card border border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper disabled:cursor-wait disabled:opacity-60"
         disabled={pending}
         type="submit"
       >

@@ -32,7 +32,7 @@ test.describe('the merchant settings', () => {
 
     await page.getByLabel('Email').fill(email)
     await page.getByLabel(/Business name/).fill('Acme Corp')
-    await page.getByLabel('Password').fill('a long enough password')
+    await page.getByLabel('Password', { exact: true }).fill('a long enough password')
     await page.getByRole('button', { name: 'Create account' }).click()
 
     await expect(page).toHaveURL(/\/disputes/)

@@ -73,6 +73,20 @@ nav a,
   outline-offset: 4px;
 }
 
+.planner-option {
+  min-height: 44px;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+}
+
+.planner-option[data-checked] {
+  background: var(--color-ink);
+  color: var(--color-paper-raised);
+}
+
 button:not(:disabled),
 summary,
 select {

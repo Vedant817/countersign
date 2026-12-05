@@ -26,6 +26,7 @@
  * why.
  */
 import { useCallback, useEffect, useState } from 'react'
+import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 
 import { formatMoney, isCurrency, money, type UserId } from '@countersign/core'
 import { deviceKeyExists } from '@/lib/browser-keystore'
@@ -443,26 +444,22 @@ export function AgentChat({
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-ink-soft">Planner</span>
-          <div
-            role="group"
+          <SegmentedControl
             aria-label="Planner"
-            className="flex overflow-hidden rounded-card border border-rule"
+            value={mode}
+            disabled={busy}
+            onValueChange={(value) => {
+              if (value === 'llm' || value === 'scripted') setMode(value)
+            }}
+            className="flex rounded-card border border-rule p-1"
           >
-            {(['llm', 'scripted'] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={mode === option}
-                disabled={busy}
-                onClick={() => setMode(option)}
-                className={`px-3 py-1 text-sm font-semibold disabled:opacity-50 ${
-                  mode === option ? 'bg-ink text-paper-raised' : 'bg-paper text-ink-soft'
-                }`}
-              >
-                {option === 'llm' ? 'Model' : 'Scripted'}
-              </button>
-            ))}
-          </div>
+            <SegmentedControlItem value="llm" className="planner-option">
+              Model
+            </SegmentedControlItem>
+            <SegmentedControlItem value="scripted" className="planner-option">
+              Scripted
+            </SegmentedControlItem>
+          </SegmentedControl>
           <button
             type="button"
             disabled={busy}
@@ -614,7 +611,11 @@ function TurnView({ turn }: { turn: Turn }) {
         </div>
       ) : null}
 
-      {turn.pending ? <p className="text-sm text-ink-faint">Agent is working…</p> : null}
+      {turn.pending ? (
+        <p role="status" className="text-sm text-ink-faint">
+          Agent is working…
+        </p>
+      ) : null}
       {turn.failure !== null ? (
         <p role="alert" className="text-sm text-blocked">
           {turn.failure}

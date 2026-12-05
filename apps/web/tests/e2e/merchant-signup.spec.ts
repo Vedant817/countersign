@@ -23,7 +23,7 @@ test.describe('the merchant account', () => {
 
     await page.getByLabel('Email').fill(email)
     await page.getByLabel(/Business name/).fill('Acme Corp')
-    await page.getByLabel('Password').fill('a long enough password')
+    await page.getByLabel('Password', { exact: true }).fill('a long enough password')
     await page.getByRole('button', { name: 'Create account' }).click()
 
     // 2. Expect to land on /disputes signed in (the disputes page renders, not the login page)
@@ -39,7 +39,7 @@ test.describe('the merchant account', () => {
     await page.goto('/merchant-signup')
     await page.getByLabel('Email').fill(email)
     await page.getByLabel(/Business name/).fill('Acme Corp')
-    await page.getByLabel('Password').fill('a long enough password')
+    await page.getByLabel('Password', { exact: true }).fill('a long enough password')
     await page.getByRole('button', { name: 'Create account' }).click()
 
     await expect(page.locator('p[role="alert"]')).toBeVisible()
