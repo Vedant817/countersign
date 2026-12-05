@@ -39,7 +39,7 @@ export default async function BuyerLoginPage({ searchParams }: BuyerLoginPagePro
   const next = safeNextPath(typeof params.next === 'string' ? params.next : undefined, '/agent')
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
+    <div className="mx-auto max-w-md px-4 py-16">
       <h1 className="text-3xl font-semibold tracking-tight">Buyer sign in</h1>
       <p className="mt-3 text-sm text-ink-soft">
         Sign in to sign mandates and let your agent shop inside the limits you set.
@@ -59,6 +59,6 @@ export default async function BuyerLoginPage({ searchParams }: BuyerLoginPagePro
         </Link>
         .
       </p>
-    </main>
+    </div>
   )
 }

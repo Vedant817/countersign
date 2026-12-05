@@ -44,7 +44,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const next = safeNextPath(typeof params.next === 'string' ? params.next : undefined)
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
+    <div className="mx-auto max-w-md px-4 py-16">
       <h1 className="text-3xl font-semibold tracking-tight">Merchant sign in</h1>
       <p className="mt-3 text-sm text-ink-soft">
         Sign in with your merchant account to read and decide your store&rsquo;s dispute cases.
@@ -55,6 +55,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           New merchant? Create an account
         </Link>
       </p>
-    </main>
+    </div>
   )
 }

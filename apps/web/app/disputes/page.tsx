@@ -76,29 +76,29 @@ function QueueRow({ row }: { row: DisputeQueueRow }) {
       </div>
 
       <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-        <div className="flex gap-2">
-          <dt className="w-40 shrink-0 text-ink-soft">reason</dt>
-          <dd className="font-mono">{row.reason}</dd>
+        <div className="grid min-w-0 gap-1 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-2">
+          <dt className="text-ink-soft">reason</dt>
+          <dd className="min-w-0 font-mono">{row.reason}</dd>
         </div>
-        <div className="flex gap-2">
-          <dt className="w-40 shrink-0 text-ink-soft">stage / status</dt>
-          <dd className="font-mono">
+        <div className="grid min-w-0 gap-1 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-2">
+          <dt className="text-ink-soft">stage / status</dt>
+          <dd className="min-w-0 font-mono">
             {row.stage} / {row.status}
           </dd>
         </div>
-        <div className="flex gap-2">
-          <dt className="w-40 shrink-0 text-ink-soft">amount</dt>
-          <dd className="font-mono">{amount}</dd>
+        <div className="grid min-w-0 gap-1 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-2">
+          <dt className="text-ink-soft">amount</dt>
+          <dd className="min-w-0 font-mono">{amount}</dd>
         </div>
-        <div className="flex gap-2">
-          <dt className="w-40 shrink-0 text-ink-soft">response due</dt>
-          <dd className="font-mono">
+        <div className="grid min-w-0 gap-1 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-2">
+          <dt className="text-ink-soft">response due</dt>
+          <dd className="min-w-0 font-mono">
             {due === null ? 'not set by PayPal' : formatIstHuman(Math.floor(due.getTime() / 1000))}
           </dd>
         </div>
-        <div className="flex gap-2">
-          <dt className="w-40 shrink-0 text-ink-soft">our order</dt>
-          <dd className="font-mono">
+        <div className="grid min-w-0 gap-1 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-2">
+          <dt className="text-ink-soft">our order</dt>
+          <dd className="min-w-0 font-mono">
             {row.orderId === null ? (
               <span className="text-ink-soft">unlinked — not a Countersign payment</span>
             ) : (
@@ -109,9 +109,9 @@ function QueueRow({ row }: { row: DisputeQueueRow }) {
             )}
           </dd>
         </div>
-        <div className="flex gap-2">
-          <dt className="w-40 shrink-0 text-ink-soft">packet</dt>
-          <dd className="font-mono">
+        <div className="grid min-w-0 gap-1 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-2">
+          <dt className="text-ink-soft">packet</dt>
+          <dd className="min-w-0 font-mono">
             {row.packetId === null ? (
               <span className="text-ink-soft">none filed</span>
             ) : (
@@ -171,7 +171,7 @@ export default async function DisputesPage() {
 
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
         <p className="font-mono text-xs uppercase tracking-widest text-ink-faint">
           {merchant.displayName} · {merchant.email}
         </p>
@@ -228,17 +228,18 @@ export default async function DisputesPage() {
             No disputes have been ingested yet
           </h2>
           <p className="mt-3 text-sm text-ink-soft">
-            A dispute row appears here when PayPal sends{' '}
-            <span className="font-mono">CUSTOMER.DISPUTE.CREATED</span> to{' '}
-            <span className="font-mono">/api/webhooks/paypal</span>, or when the two-minute dispute
-            sweep re-fetches one. Both need a captured payment to dispute, and nothing captures
-            until a vaulted buyer exists, so an empty table is the honest state of a fresh
-            deployment rather than a failure.
+            PayPal disputes appear here after they are received for a captured payment. Each case
+            shows its recorded deadline, assessment and evidence. If you are expecting a case, check
+            your merchant settings and the service status.
           </p>
           <p className="mt-2 text-sm text-ink-soft">
-            Dispute ingest itself is configured and running: the route stores the exact bytes,
-            verifies with PayPal when <span className="font-mono">PAYPAL_WEBHOOK_ID</span> is set,
-            and the worker re-fetches state rather than trusting payload order.
+            <Link href="/merchant/settings" className="underline underline-offset-4">
+              Merchant settings
+            </Link>
+            {' · '}
+            <Link href="/status" className="underline underline-offset-4">
+              Service status
+            </Link>
           </p>
         </div>
       ) : (

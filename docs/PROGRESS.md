@@ -14,6 +14,26 @@ tests pass with CSP monitoring. Full tests: 3605 passed and only external LLM To
 reproduced on its one focused retry. Format flags only protected scripts/check-ids.mjs. Exact tails
 and initial selector failures are recorded in FINAL_REPORT.md.
 
+Unit 1 pushed as dc4570b. ci.yml run 47518272756 completed successfully with all 11 jobs green:
+https://github.com/Vedant817/countersign/actions/runs/47518272756.
+
+Unit 2: SDK Popover now groups secondary tools/account links with native anchors, keyboard opening,
+Escape/outside dismissal and focus return. Wallet/Disputes are direct links; current routes are marked.
+Preserved the existing palette/type, added consistent control sizes and identifier wrapping, removed
+nested main landmarks, made merchant case rows stack on mobile, clarified wallet/agent empty states,
+and replaced the landing page's fixed sample approval with descriptive signed-limit guidance.
+Credential pending states have a persistent live announcement outside the busy form. The page error
+boundary uses this installed Next version's retry callback without exposing diagnostic details. No
+route-level loading boundary is introduced, preserving redirect/error response semantics.
+All 44 Playwright tests pass, including seven SDK/mobile checks and merchant approval at 320px, with
+CSP monitoring. Desktop/mobile landing and popup were also visually reviewed in the shared preview;
+the owned preview tab was closed. Unit 2 local acceptance is complete: typecheck/lint/production
+build/secret-scan/high audit pass. Full tests have 3605 passes and only the external LLM Too Many
+Requests failure, reproduced on its one focused retry. Formatting only flags protected check-ids.mjs.
+Exact tails are in FINAL_REPORT.md. Protected-file hashes match; server/payment/security source paths
+have no diff from a73dc7e. Main's local/remote refs remain frozen. The final-head CI result follows in
+the task completion after the final push; priority h is the last scope of this pass.
+
 Page audit and plan:
 
 - Buyer: /buyer-login, /signup, /wallet, /agent (mandate preparation/read-back/passkey, planner and
@@ -25,7 +45,8 @@ Page audit and plan:
   forms while retaining names, autocomplete, required and signup length rules.
 - Improve the crowded global navigation with SDK popup focus/dismissal, current-page feedback and
   buyer/merchant entry points. Preserve direct primary links and existing routes.
-- Keep native selects (cap, quantity), native details (intent/listing), plain lists (wallet, orders,
+- Keep native selects (cap, delivery country), the numeric quantity input, native details
+  (intent/listing), and plain lists (wallet, orders,
   disputes) and browser-owned passkey prompts. They need no invented OTP/dialog/command palette.
   The verifier already uses a semantic check table. No existing custom tabs or application modal.
 - Retain the paper/ink/signed-blue visual system and system typography; left-aligned working screens,

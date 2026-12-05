@@ -58,3 +58,65 @@ test('planner has one tab stop and arrow keys select exactly one mode', async ({
   await expect(model).toBeChecked()
   await expect(scripted).not.toBeChecked()
 })
+
+test('navigation popup supports keyboard dismissal, outside dismissal and real destinations', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/shop')
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  await expect(navigation.getByRole('link', { name: 'Storefront', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  const trigger = navigation.getByRole('button', { name: 'More', exact: true })
+  await trigger.focus()
+  await trigger.press('Enter')
+  const popup = page.getByRole('dialog', { name: 'Tools and account' })
+  await expect(popup).toBeVisible()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(popup.getByRole('link', { name: 'Buyer sign in', exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(popup).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await trigger.press('Space')
+  await expect(popup).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByRole('heading', { level: 1 }).click()
+  await expect(popup).not.toBeVisible()
+  await trigger.click()
+  await popup.getByRole('link', { name: 'Coverage', exact: true }).click()
+  await expect(page).toHaveURL(/\/regions$/)
+  await expect(popup).not.toBeVisible()
+})
+
+test('working screens fit a narrow viewport and expose one main landmark', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  for (const path of [
+    '/',
+    '/buyer-login',
+    '/login',
+    '/signup',
+    '/merchant-signup',
+    '/shop',
+    '/regions',
+    '/v/missing-packet',
+  ]) {
+    await page.goto(path)
+    await expect(page.getByRole('main')).toHaveCount(1)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      path,
+    ).toBe(true)
+  }
+  await signUpBuyer(page.request)
+  for (const path of ['/wallet', '/agent']) {
+    await page.goto(path)
+    await expect(page.getByRole('main')).toHaveCount(1)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      path,
+    ).toBe(true)
+  }
+})

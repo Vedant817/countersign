@@ -37,7 +37,7 @@ export default async function MerchantSignupPage({ searchParams }: MerchantSignu
   const next = safeNextPath(typeof params.next === 'string' ? params.next : undefined, '/disputes')
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
+    <div className="mx-auto max-w-md px-4 py-16">
       <h1 className="text-3xl font-semibold tracking-tight">Create a merchant account</h1>
       <p className="mt-3 text-sm text-ink-soft">
         Manage disputes, decide case outcomes, and track orders across your business.
@@ -48,6 +48,6 @@ export default async function MerchantSignupPage({ searchParams }: MerchantSignu
           Already a merchant? Sign in
         </Link>
       </p>
-    </main>
+    </div>
   )
 }

@@ -69,8 +69,8 @@ function awaitingDecision(detail: DisputeDetail): boolean {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-3">
-      <dt className="w-44 shrink-0 text-ink-soft">{label}</dt>
+    <div className="grid min-w-0 gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-3">
+      <dt className="text-ink-soft">{label}</dt>
       <dd className="min-w-0 font-mono text-sm">{children}</dd>
     </div>
   )

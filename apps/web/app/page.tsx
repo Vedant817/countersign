@@ -25,14 +25,15 @@ export default function LandingPage() {
               Explore the storefront
             </Link>
             <Link
-              href="/lab/device-sign"
+              href="/signup"
               className="rounded-card border border-rule bg-paper-raised px-5 py-3 font-semibold"
             >
-              Try signing an approval
+              Create a buyer account
             </Link>
           </div>
           <p className="mt-4 text-sm text-ink-soft">
-            These are sandbox demonstrations. Checkout creates a price quote, not a paid order.
+            Review and sign a mandate before an agent can purchase. Storefront checkout creates a
+            price quote; it does not charge you.
           </p>
         </div>
         <aside
@@ -40,15 +41,15 @@ export default function LandingPage() {
           aria-labelledby="example-title"
         >
           <p className="font-mono text-xs uppercase tracking-widest text-ink-faint">
-            Example approval · not a transaction
+            Your signed approval
           </p>
           <h2 id="example-title" className="mt-5 text-2xl font-semibold">
-            Trail shoes, within my limits.
+            You decide what the agent can spend.
           </h2>
           <dl className="mt-6 divide-y divide-rule text-sm">
             {[
-              ['Maximum total', 'USD 130.00'],
-              ['Merchant', 'Northwind Outfitters'],
+              ['Spending limit', 'The amount you review and sign'],
+              ['Merchant', 'Restricted by your signed mandate'],
               ['Delivery country', 'Chosen by the buyer'],
               ['Price change', 'Needs a new check'],
               ['Authority', 'Signed by the buyer'],
@@ -95,15 +96,15 @@ export default function LandingPage() {
         <div className="max-w-2xl">
           <h2 className="text-xl font-semibold">See the proof. Know its limits.</h2>
           <p className="mt-2 text-ink-soft">
-            Try the working signing and quote flows, see what each proves, and check the remaining
-            requirements for a PayPal sandbox purchase.
+            Buyers set limits and review purchases. Merchants review dispute evidence and decide how
+            to respond from their own account.
           </p>
         </div>
         <Link
-          href="/judge"
+          href="/login"
           className="rounded-card bg-ink px-5 py-3 font-semibold text-paper-raised"
         >
-          Open the demo guide
+          Merchant sign in
         </Link>
       </section>
       <p className="mt-8 max-w-3xl text-sm leading-relaxed text-ink-soft">

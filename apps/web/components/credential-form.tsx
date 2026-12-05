@@ -16,6 +16,7 @@
  * branch here.
  */
 import { useState } from 'react'
+import { FormStatus } from './form-status'
 
 export interface CredentialResponse {
   ok?: boolean
@@ -65,24 +66,27 @@ export function CredentialForm(props: {
   }
 
   return (
-    <form className="mt-8 flex flex-col gap-4" onSubmit={onSubmit} aria-busy={pending}>
-      {props.children}
-      {error === null ? null : (
-        <p
-          className="rounded-card border border-blocked bg-blocked-soft p-3 text-sm text-blocked"
-          role="alert"
+    <>
+      <form className="mt-8 flex flex-col gap-4" onSubmit={onSubmit} aria-busy={pending}>
+        {props.children}
+        {error === null ? null : (
+          <p
+            className="rounded-card border border-blocked bg-blocked-soft p-3 text-sm text-blocked"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
+        <button
+          className="min-h-11 rounded-card border border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper disabled:cursor-wait disabled:opacity-60"
+          disabled={pending}
+          type="submit"
         >
-          {error}
-        </p>
-      )}
-      <button
-        className="min-h-11 rounded-card border border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper disabled:cursor-wait disabled:opacity-60"
-        disabled={pending}
-        type="submit"
-      >
-        {pending ? props.pendingLabel : props.submitLabel}
-      </button>
-    </form>
+          {pending ? props.pendingLabel : props.submitLabel}
+        </button>
+      </form>
+      <FormStatus>{pending ? props.pendingLabel : ''}</FormStatus>
+    </>
   )
 }
 

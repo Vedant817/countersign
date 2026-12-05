@@ -27,8 +27,13 @@ test.describe('the dispute approval surface', () => {
     try {
       await signInMerchant(page)
 
+      await page.setViewportSize({ width: 320, height: 720 })
       await page.goto(`/disputes/${seed.id}`)
       await expect(page.getByRole('heading', { name: seed.paypalId })).toBeVisible()
+      await expect(page.getByRole('main')).toHaveCount(1)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      )
       await expect(page.getByText('R-E2E-1')).toBeVisible()
       await expect(page.getByRole('heading', { name: 'Your decision' })).toBeVisible()
 

@@ -45,7 +45,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   const next = safeNextPath(typeof params.next === 'string' ? params.next : undefined, '/agent')
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
+    <div className="mx-auto max-w-md px-4 py-16">
       <h1 className="text-3xl font-semibold tracking-tight">Create a buyer account</h1>
       <p className="mt-3 text-sm text-ink-soft">
         Your account is what a mandate is signed against: the agent can only spend what you sign
@@ -62,6 +62,6 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         </Link>
         .
       </p>
-    </main>
+    </div>
   )
 }

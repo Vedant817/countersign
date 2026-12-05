@@ -85,8 +85,8 @@ export default async function WalletPage({ searchParams }: WalletPageProps) {
       : undefined
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-md px-4 py-16">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-semibold tracking-tight">Wallet</h1>
         <Link
           className="text-sm text-ink-soft underline underline-offset-4 hover:text-ink"
@@ -129,12 +129,14 @@ export default async function WalletPage({ searchParams }: WalletPageProps) {
       <section className="mt-8">
         <h2 className="text-lg font-semibold tracking-tight">Saved payment methods</h2>
         {wallets.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-soft">No saved PayPal payment method yet.</p>
+          <p className="mt-4 text-sm text-ink-soft">
+            No saved PayPal payment method yet. Save one below to enable agent purchases.
+          </p>
         ) : (
           <ul className="mt-4 divide-y divide-rule rounded-card border border-rule bg-paper-raised">
             {wallets.map((wallet) => (
               <li key={wallet.id} className="flex flex-col gap-1 p-4 text-sm">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-ink">
                     PayPal ({maskToken(wallet.payment_token_id)})
                   </span>
@@ -164,6 +166,6 @@ export default async function WalletPage({ searchParams }: WalletPageProps) {
           Save a PayPal payment method
         </button>
       </form>
-    </main>
+    </div>
   )
 }

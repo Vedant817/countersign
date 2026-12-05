@@ -321,7 +321,7 @@ export function AgentChat({
           <p className="font-mono text-xs uppercase tracking-widest text-signed">
             S-10 · Agent chat
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
             <span className="font-mono text-xs text-ink-faint">
               {displayName} · {email}
             </span>
@@ -350,22 +350,22 @@ export function AgentChat({
         >
           1 · The mandate
         </h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
-          <label className="flex flex-col gap-1 text-sm">
+        <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end">
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
             <span className="text-ink-soft">What the buyer asks for</span>
             <input
               value={intent}
               onChange={(event) => setIntent(event.target.value)}
-              className="rounded-card border border-rule bg-paper px-3 py-2"
+              className="min-w-0 rounded-card border border-rule bg-paper px-3 py-2"
               maxLength={200}
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
             <span className="text-ink-soft">Signed cap</span>
             <select
               value={capMinor}
               onChange={(event) => setCapMinor(event.target.value)}
-              className="rounded-card border border-rule bg-paper px-3 py-2"
+              className="min-w-0 rounded-card border border-rule bg-paper px-3 py-2"
             >
               <option value="5000">$50.00</option>
               <option value="15000">$150.00</option>
@@ -527,7 +527,8 @@ export function AgentChat({
         </h2>
         {turns.length === 0 ? (
           <p className="rounded-card border border-dashed border-rule p-6 text-ink-soft">
-            Nothing yet. Pick a scenario above.
+            No activity yet. Send a request above to see the agent’s actions and the Gate’s
+            decision.
           </p>
         ) : null}
         {turns.map((turn, index) => (

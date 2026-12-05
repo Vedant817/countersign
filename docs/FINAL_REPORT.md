@@ -1,3 +1,202 @@
+## 5 December 2026 (IST): priority h, final UI acceptance
+
+Completed two UI units on prod/real-users. The first, dc4570b, has successful ci.yml run
+47518272756 with all 11 jobs green: https://github.com/Vedant817/countersign/actions/runs/47518272756.
+The final pushed-head CI result is reported in the task completion after that head finishes CI;
+no hosted outcome is inferred from the local results below.
+
+Pages/widgets changed:
+
+- All four buyer/merchant sign-in and sign-up forms: SDK password visibility, native form constraints,
+  pending feedback and one main landmark.
+- Agent: SDK exclusive planner choice with arrow keys/one tab stop, responsive inputs/account header,
+  live working status and useful empty activity text.
+- Global shell: SDK navigation popover, keyboard/outside dismissal and focus return, current-page
+  feedback, direct Wallet/Disputes links, focusable skip target and consistent 44px controls.
+- Landing/wallet/dispute queue/detail: real account entry points, removal of the fixed sample approval
+  amount/merchant, actionable empty states, wrapping identifiers and mobile case rows.
+- Page error UI: safe recovery copy and this installed Next version's retry callback. No diagnostic
+  details are exposed and retry does not replay a payment action. Pending form feedback is announced
+  outside the busy form; no route-level loading boundary changes HTTP redirect/error semantics.
+
+SDK: @ui-sdk/react and @ui-sdk/core are pinned to 0.1.0-beta.24, Apache-2.0. Native selects, details,
+semantic tables/lists and browser passkey ceremonies remain native. No new OTP/command palette or
+invented SDK API was introduced. Server/payment/security source paths have no diff from a73dc7e.
+Main's local and remote refs remain eb05a31b9422d61e5bb078a26e4c3852c9bf521a.
+Protected scripts and every file in docs/demo/inspect have unchanged hashes.
+
+All 44 Playwright tests pass with CSP monitoring, including seven SDK/mobile checks and the existing
+merchant approval flow at 320px. All original assertions remain; selectors changed only for the new
+radio role, exact password label or Coverage's new popup location. Desktop/mobile landing and popup
+were visually reviewed in the shared preview, then the owned tab was closed. The owned detached E2E
+services on 3100/8100 were stopped after verification; port 3000 was not touched.
+
+Node 24.13.1 ran the gates below. Full tests loaded DATABASE_URL from .env.local without displaying it;
+browser tests used a fresh isolated database and no PayPal credentials. The only full-suite failure
+is lib/llm.test.ts reporting external Too Many Requests, reproduced on its one focused rerun. The
+reporters do not print the numeric HTTP status. The only format warning is the protected untracked
+scripts/check-ids.mjs. The high audit gate passes with three moderate advisories. These checks prove
+UI integration and nonce/CSP compatibility; no new live PayPal or deployment verification is claimed.
+
+Initial unit-2 lint found one prefer-template error in the navigation prefix comparison; the equivalent
+template literal fixes it. The passing lint result is below. Exact command tails follow.
+
+### pnpm typecheck
+
+Exit code: 0
+
+```text
+packages/agent typecheck: Done
+packages/evals typecheck$ tsc --noEmit
+packages/evals typecheck: Done
+packages/orders typecheck: Done
+packages/orchestrator typecheck$ tsc --noEmit
+packages/verifier typecheck: Done
+packages/orchestrator typecheck: Done
+apps/web typecheck$ tsc --noEmit
+apps/worker typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+apps/web typecheck: Done
+$ pnpm -r typecheck
+```
+
+### pnpm lint
+
+Exit code: 0
+
+```text
+  66:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  67:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+C:\Users\vedan\Documents\Resources\Code\countersign\scripts\paypal-order-probe.mts
+  33:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  79:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 13 problems (0 errors, 13 warnings)
+
+money-discipline: clean (239 files across 15 roots)
+$ eslint . && node scripts/check-money-discipline.mjs
+```
+
+### pnpm format:check
+
+Exit code: 1
+
+```text
+Checking formatting...
+$ prettier --check .
+[warn] scripts/check-ids.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+```
+
+### pnpm test
+
+Exit code: 1
+
+```text
+ Test Files  1 failed | 192 passed (193)
+      Tests  1 failed | 3605 passed (3606)
+ ❯ retryWithExponentialBackoffInternal ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.53_zod@4.6.6/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:102:13
+ ❯ execute ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/generate-text/generate-text.ts:1040:38
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ executeGenerateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/generate-text/generate-text.ts:881:11
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ generateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/generate-text/generate-text.ts:1625:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+[ELIFECYCLE] Test failed. See above for more details.
+```
+
+### pnpm exec vitest run --project web lib/llm.test.ts
+
+Exit code: 1
+
+```text
+AI_RetryError: Failed after 3 attempts. Last error: AI_APICallError: Too Many Requests
+ ❯ createRetryError ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/util/retry-with-exponential-backoff.ts:95:7
+ ❯ retryWithExponentialBackoffInternal ../../node_modules/.pnpm/@ai-sdk+provider-utils@5.0.53_zod@4.6.6/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:102:13
+ ❯ execute ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/generate-text/generate-text.ts:1040:38
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ executeGenerateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/generate-text/generate-text.ts:881:11
+ ❯ runWithTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:76:12
+ ❯ runInTracingChannelSpan ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:186:7
+ ❯ generateText ../../node_modules/.pnpm/ai@7.0.127_zod@4.6.6/node_modules/ai/src/generate-text/generate-text.ts:1625:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+```
+
+### pnpm --filter @countersign/web test:e2e
+
+Exit code: 0
+
+```text
+  ok 38 [chromium] › tests\e2e\user-journey.spec.ts:3:1 › a new visitor can reach the working flows and read styled actions on mobile (1.2s)
+  ok 39 [chromium] › tests\e2e\user-journey.spec.ts:34:1 › unsupported physical currency is disclosed before checkout (646ms)
+  ok 40 [chromium] › tests\e2e\user-journey.spec.ts:40:1 › quote expiry preserves quantity and country without claiming refreshed prices (1.6s)
+  ok 41 [chromium] › tests\e2e\user-journey.spec.ts:59:1 › malformed checkout returns a controlled client error (156ms)
+  ok 42 [chromium] › tests\e2e\user-journey.spec.ts:65:1 › digital-only checkout has no physical address or shipping charge (1.3s)
+  ok 43 [chromium] › tests\e2e\user-journey.spec.ts:78:1 › untrusted listing markup is inspectable without becoming active HTML (862ms)
+  ok 44 [chromium] › tests\e2e\user-journey.spec.ts:86:1 › service status remains readable at a narrow viewport (340ms)
+
+  44 passed (1.5m)
+$ playwright test
+(node:20220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+```
+
+### pnpm secret-scan
+
+Exit code: 0
+
+```text
+5:48PM INF scanned ~82112795 bytes (82.11 MB) in 4.95s
+5:48PM INF no leaks found
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+5:49PM INF 620 commits scanned.
+5:49PM INF scanned ~743241491 bytes (743.24 MB) in 36.9s
+5:49PM INF no leaks found
+```
+
+### pnpm audit --audit-level high
+
+Exit code: 0
+
+```text
+3 vulnerabilities found
+Severity: 3 moderate
+```
+
+### NODE_ENV=production pnpm build
+
+Exit code: 0
+
+```text
+apps/web build: ├ ƒ /v/[packetId]
+apps/web build: ├ ƒ /v/[packetId]/download
+apps/web build: ├ ƒ /v/[packetId]/verify-now
+apps/web build: └ ƒ /wallet
+apps/web build:
+apps/web build:
+apps/web build: ƒ Proxy (Middleware)
+apps/web build:
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build:
+apps/web build: Done
+$ pnpm -r build
+```
+
 ## 5 December 2026 (IST): priority h, unit 1 — accessible account and planner controls
 
 Exact dependencies: @ui-sdk/core and @ui-sdk/react 0.1.0-beta.24 (Apache-2.0), verified with npm and

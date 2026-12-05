@@ -20,7 +20,11 @@ test('a new visitor can reach the working flows and read styled actions on mobil
   ).toBeVisible()
   await page
     .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Coverage' })
+    .getByRole('button', { name: 'More', exact: true })
+    .click()
+  await page
+    .getByRole('dialog', { name: 'Tools and account' })
+    .getByRole('link', { name: 'Coverage', exact: true })
     .click()
   await expect(
     page.getByRole('heading', { name: 'Know the currency. Check the coverage.' }),

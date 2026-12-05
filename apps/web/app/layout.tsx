@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
+import { SiteNavigation } from '@/components/site-navigation'
 import './globals.css'
 
 // A fresh CSP nonce must be available while every page's bootstrap scripts are rendered.
@@ -41,21 +42,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </span>{' '}
               Countersign
             </Link>
-            <nav aria-label="Main navigation" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <Link href="/agent">Agent chat</Link>
-              <Link href="/shop">Storefront</Link>
-              <Link href="/intent">Intent compiler</Link>
-              <Link href="/lab/device-sign">Signing lab</Link>
-              <Link href="/judge">Demo guide</Link>
-              <Link href="/regions">Coverage</Link>
-              <Link href="/status">Service status</Link>
-            </nav>
+            <SiteNavigation />
           </div>
         </header>
-        <main id="main">{children}</main>
+        <main id="main" tabIndex={-1}>
+          {children}
+        </main>
         <footer className="border-t border-rule px-4 py-6 text-sm text-ink-soft">
           <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3">
-            <p>Payment sandbox. No live money moves in these demonstrations.</p>
+            <p>Review your limits before signing. Check recorded outcomes after payment.</p>
             <Link href="/regions" className="underline underline-offset-4">
               Currencies and regional limits
             </Link>
