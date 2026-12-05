@@ -43,6 +43,12 @@ one focused retry reproduced it. Format check flags only the protected script. C
 new high cross-spawn advisory (GHSA-w3gc-668g-rf8f); the final head must include the verified 7.1.1
 patch before CI can be accepted. The dependency audit and test assertions remain enforced.
 
+Dependency recovery cycle 4-final: updated only the cross-spawn override/resolution to 7.1.1 for
+GHSA-w3gc-668g-rf8f. Audit --audit-level high exits 0 (three existing moderate advisories remain).
+Typecheck/lint/Python lint/218 Python tests/37 Playwright tests/secret scan/production build pass.
+Full tests have 3605 passes and the external LLM HTTP 429; its one focused retry passes all 8 tests,
+including a real response and token usage. Formatting flags only the protected script.
+
 ## 4 December 2026 (IST): priority g, minimal health endpoints
 
 /health/live answers process liveness without imports, configuration, dependencies or audit writes.
