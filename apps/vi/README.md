@@ -245,3 +245,10 @@ in `apps/vi/pyproject.toml` — the file's own owner, not this package's.
 The Verifiable Intent reference implementation is Apache-2.0, which is why this project is
 Apache-2.0 (spec D22, [B1]).
 https://github.com/agent-intent/verifiable-intent/tree/356c29635f1c44df7de02edb58699ca9f29bece6
+
+## Deployment startup
+
+The ASGI lifespan loads all required signing settings and the key registry before accepting traffic.
+Missing token, KEK, key identifiers or issuer identities refuse startup. The Render Blueprint runs
+this service privately with Python 3.13 and frozen uv dependencies, listening on port 8100.
+See `docs/DEPLOY.md` and the human setup list before deploying or rotating stable key material.

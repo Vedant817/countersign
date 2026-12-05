@@ -1,3 +1,19 @@
+## 4 December 2026 (IST): production hosting validation and minimal health
+
+Priority g keeps the existing Env type and development/test contract unchanged, adding a separate
+production schema and append-only core exports. Web instrumentation, worker startup and signer
+lifespan now validate configuration before accepting traffic/jobs. Production additionally requires
+the actual webhook ID, merchant identity, private Gate JWK and privacy salt; AI credentials require
+explicit model IDs. This removes deployment-time silent fallbacks without changing sandbox-only
+PayPal support. Evidence: production schema tests, real signing startup tests, and the real sandbox
+webhook read-back (HTTP 200, zero registrations). Missing values are human setup, not invented fixtures.
+
+The spec's detailed /status stays available. Separate /health/live and /health/ready provide minimal
+public JSON; these routes intentionally bypass the request-audit writer so probes never modify data.
+Readiness checks the exact shipped Drizzle migration history in a READ ONLY transaction. Render's
+Blueprint is tied to prod/real-users with automatic deployments off; main remains frozen. Region and
+paid plan choices are left to Vedant before import. No infrastructure was created by this work.
+
 # DECISIONS
 
 Every deviation from `docs/spec/countersign-blueprint.md`, every fallback taken because reality

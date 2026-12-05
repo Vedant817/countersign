@@ -531,9 +531,8 @@ const inflight = new Map<string, Promise<RenderedCase>>()
  * The render bakes `publicBaseUrl` into the PDF's QR payload (`publicPacketUrl(publicBaseUrl, packetId)`),
  * so a cache keyed by case id alone would serve one origin's packet to another: a reader on host B would be
  * handed a PDF whose QR points at host A. Behind one hostname the two are the same and this is invisible,
- * which is exactly why it is a key rather than an assumption. The demo page, the download route and the
- * verifier page each derive the origin from their own request (`x-forwarded-host` / `host`), and each now
- * gets the render that matches what it will print.
+ * which is exactly why it is a key rather than an assumption. The page, download route and verifier all
+ * use the configured public origin, so they receive the same render and QR payload.
  */
 function cacheKey(id: DefenderCaseId, publicBaseUrl: string): string {
   return `${id}\u0000${publicBaseUrl}`

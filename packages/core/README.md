@@ -132,3 +132,12 @@ pnpm --filter @countersign/core typecheck
 pnpm --filter @countersign/core lint
 node scripts/check-money-discipline.mjs       # standalone money guard
 ```
+
+## Production deployment configuration
+
+`publicBaseUrl()` validates the sole application origin. Production requires a canonical HTTPS
+origin with no trailing slash, credentials, path, query or fragment; local HTTP defaults exist only
+for development/test. `productionEnvSchema` and `validateProductionEnvironment()` preserve the
+existing `Env` contract while enforcing production payment, identity, privacy and private-key
+configuration. Optional AI requires explicit provider/model settings once enabled. Startup errors
+name invalid variables without including values. See `docs/DEPLOY.md` for all environment readers.

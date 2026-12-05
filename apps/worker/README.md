@@ -185,3 +185,12 @@ One thing worth naming, because it is an easy way to make a whole suite lie: the
 `csError(code, message)` rather than hand-writing `{ code, message, retryable: false }`. `retryable` is
 **derived** from the code, so a hand-written `PP_UNAVAILABLE` marked permanent would make a job that should be
 retried complete instead - and the entire retry policy would look correct while being inverted.
+
+## Production startup and rollout
+
+With `NODE_ENV=production`, the entry point validates the production schema before constructing
+dependencies or starting pg-boss jobs. Missing settings refuse startup with names-only diagnostics.
+The Render Blueprint uses the existing build/start scripts, Node 24 and the managed Postgres URL.
+Start the worker after the web release migration has passed. Render workers have no inbound HTTP
+health route; inspect their stored job heartbeats through the web operator status view.
+See `docs/DEPLOY.md` for the complete configuration and rollout order.

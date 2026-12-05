@@ -30,6 +30,8 @@ Two rules that are easy to get wrong and are enforced centrally here rather than
 from __future__ import annotations
 
 import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, Request
@@ -71,7 +73,19 @@ from .verify import public_verify, verify
 API_TITLE = "Countersign vi-service"
 API_VERSION = "1.0.0"
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Refuse missing signing configuration before accepting traffic."""
+    from .config import get_settings
+
+    get_settings()
+    get_keystore()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=API_TITLE,
     version=API_VERSION,
     description=(

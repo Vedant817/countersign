@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import postgres from 'postgres'
-import { parseEnv } from '@countersign/core'
+import { parseEnv, validateProductionEnvironment } from '@countersign/core'
 import { publicBaseUrl } from './public-base-url'
 
 const TIMEOUT_MS = 2_000
@@ -90,7 +90,8 @@ export async function probeDatabase(): Promise<{ database: boolean; migrations: 
 export const readinessDependencies: ReadinessDependencies = {
   configuration: () => {
     try {
-      parseEnv(process.env)
+      if (process.env['NODE_ENV'] === 'production') validateProductionEnvironment()
+      else parseEnv(process.env)
       publicBaseUrl()
       return true
     } catch {

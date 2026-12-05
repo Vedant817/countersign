@@ -86,10 +86,7 @@ export default async function DemoVerifier({ packetId }: { packetId: string }) {
   const caseId = demoCaseForPacketId(packetId)
   if (caseId === null) return null
 
-  // The origin is read **before** the rows, because the render embeds it in the packet's QR payload: a
-  // packet served here must be the one whose QR points back here, not one rendered for another host
-  // (audit 8.3). `demoVerifierRows` used to fall back to `PUBLIC_BASE_URL` / localhost, which meant a judge
-  // who scanned a QR on a cold process got a URL the server could not serve.
+  // The packet QR and verifier links use the configured deployment origin.
   const base = publicBaseUrl()
 
   const rows = await demoVerifierRows(packetId, base)

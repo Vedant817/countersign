@@ -36,6 +36,13 @@ The clean post-migration full run has 3605 passes with only the external LLM HTT
 retry reproduced HTTP 429. All 37 Playwright cases pass. Static/Python/secret/build results are
 recorded per scoped commit below; setup-failure and interrupted runs are excluded from acceptance.
 
+Scoped commit acceptance: loader fix f3ce48a was pushed after cycle 2 plus the complete post-migration
+test rerun. Startup validation cycle 3 passes typecheck, lint, Python lint/218 tests, all 37 browser
+tests, secret scan and production build. Full tests: 3605 passed, only the external LLM HTTP 429;
+one focused retry reproduced it. Format check flags only the protected script. CI #101 exposed a
+new high cross-spawn advisory (GHSA-w3gc-668g-rf8f); the final head must include the verified 7.1.1
+patch before CI can be accepted. The dependency audit and test assertions remain enforced.
+
 ## 4 December 2026 (IST): priority g, minimal health endpoints
 
 /health/live answers process liveness without imports, configuration, dependencies or audit writes.

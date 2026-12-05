@@ -1,3 +1,12 @@
+# Priority g startup configuration (4 December 2026, IST)
+
+packages/core/test/production-env.test.ts removes every required production variable and checks
+fail-closed names-only diagnostics, origin restrictions, explicit model selection and private Gate
+key shape. apps/vi/tests/test_startup.py removes every required signer setting and proves ASGI
+startup fails. apps/web/test/production-config-loader.test.ts loads the real Next production
+server configuration in a clean child process, catching imports that build tooling alone masks.
+Readiness uses the same production validator as web/worker startup.
+
 # Priority g readiness boundaries (4 December 2026, IST)
 
 Origin authority: public-base-url.test.ts and the vault start/cancel tests cover forged Host,

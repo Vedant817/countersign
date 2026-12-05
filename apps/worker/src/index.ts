@@ -43,6 +43,7 @@ import {
   ok,
   systemClock,
   toCsError,
+  validateProductionEnvironment,
   type AttemptId,
   type Clock,
   type CsError,
@@ -429,6 +430,7 @@ export function createWebhooksFromEnv(
 export async function main(): Promise<number> {
   let deps: WorkerDeps
   try {
+    if (process.env['NODE_ENV'] === 'production') validateProductionEnvironment()
     deps = await productionDeps()
   } catch (cause) {
     // Spec §6: refuse to start on a missing or invalid environment variable, and say which.

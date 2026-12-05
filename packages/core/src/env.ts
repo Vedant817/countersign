@@ -34,6 +34,10 @@ export const SECRET_ENV_KEYS = [
   'BRYNTUM_NPM_TOKEN',
   'SENTRY_DSN',
   'DATABASE_URL',
+  'PRIVACY_PSEUDONYM_SALT',
+  'OPENAI_API_KEY',
+  'MODAL_PROXY_TOKEN_ID',
+  'MODAL_PROXY_TOKEN_SECRET',
 ] as const
 
 export type SecretEnvKey = (typeof SECRET_ENV_KEYS)[number]
