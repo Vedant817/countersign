@@ -49,6 +49,12 @@ Typecheck/lint/Python lint/218 Python tests/37 Playwright tests/secret scan/prod
 Full tests have 3605 passes and the external LLM HTTP 429; its one focused retry passes all 8 tests,
 including a real response and token usage. Formatting flags only the protected script.
 
+Render cycle 5: current public JSON Schema validation exits 0. Typecheck/lint/Python lint/218 Python
+tests/37 Playwright tests/secret scan/production build pass. Full tests: 3605 passes and the external
+LLM HTTP 429, reproduced on its one focused retry. Formatting flags only the protected script.
+Source head be67509 has CI #103 green across all 11 jobs. Render resources are not created or deployed;
+the Blueprint requires the operator configuration described in DEPLOY and HUMAN_TODO before import.
+
 ## 4 December 2026 (IST): priority g, minimal health endpoints
 
 /health/live answers process liveness without imports, configuration, dependencies or audit writes.
